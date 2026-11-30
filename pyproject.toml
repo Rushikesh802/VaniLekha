@@ -8,11 +8,20 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "dotenv>=0.9.9",
+    "fastapi>=0.165.0",
     "langchain>=1.5.2",
     "langchain-groq>=1.2.1",
     "langgraph>=1.2.24",
     "langsmith>=0.16.3",
+    "psycopg2>=2.9.13",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
+    "supabase>=2.34.1",
+    "uvicorn>=0.55.0",
 ]
 
 [project.scripts]
