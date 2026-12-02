@@ -1,0 +1,17 @@
+from langchain.chat_models import init_chat_model
+from dotenv import load_dotenv
+from .state import ChatState
+from vanilekha.schemas.intent_schema import intentSchema
+
+
+load_dotenv()
+
+intent_model = init_chat_model(model='openai/gpt-oss-20b', model_provider='groq')
+
+imodel = intent_model.with_structured_output(intentSchema)
+
+def intent_node(state: ChatState):
+
+    sentiment = imodel.invoke(input=state['query'])
+    return {'sentiment': sentiment}
+
