@@ -19,4 +19,4 @@ def check_database():
 @router.get('/health')
 def health():
     db = check_database()
-    return {'database_health': {db}, 'api_status': status.HTTP_200_OK}
+    return {'database_health': db, 'api_status': status.HTTP_200_OK}

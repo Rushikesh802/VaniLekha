@@ -1,11 +1,26 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, URL
 from sqlalchemy.orm import sessionmaker
+from dotenv import load_dotenv
+import os
+load_dotenv()
 
-from vanilekha.config import settings
+ps = os.environ['DATABASE_PASSWORD']
+
+
+database_url = URL.create(
+    drivername="postgresql+psycopg",
+    username="postgres.zwnvxxghhbrpcnypyooh",
+    password=ps,
+    host="aws-1-ap-northeast-1.pooler.supabase.com",
+    port=5432,
+    database="postgres"
+)
+
 
 
 engine = create_engine(
-    settings.DATABASE_URL,
+    url=database_url,
+
     pool_pre_ping=True
 )
 
