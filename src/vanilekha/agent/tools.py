@@ -13,5 +13,17 @@ imodel = intent_model.with_structured_output(intentSchema)
 def intent_node(state: ChatState):
 
     sentiment = imodel.invoke(input=state['query'])
-    return {'sentiment': sentiment}
+    return {'sentiment': sentiment.intent}
 
+def check_intent(state: ChatState):
+
+    if state['sentiment'] == 'add_new_work':
+        return 'add_work'
+
+    else: return 'query'
+
+def add_work(state: ChatState):
+    return {'response' :'Work successefully added'}
+
+def query(state: ChatState):
+    return {'response': 'Your query is resloved'}
