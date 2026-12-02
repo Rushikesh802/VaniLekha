@@ -1,5 +1,6 @@
-from typing import TypedDict, Literal, Dict
+from typing import TypedDict, Literal
 from langgraph.graph import MessagesState
+from vanilekha.schemas.data_extraction import dataExtraction
 
 class ChatState(TypedDict):
 
@@ -7,6 +8,7 @@ class ChatState(TypedDict):
     sentiment: Literal['add_new_work', 'query']
     query: str
     response: str
-    data: Dict
+    data: dataExtraction
+    missing_fields: list[str]
     
     

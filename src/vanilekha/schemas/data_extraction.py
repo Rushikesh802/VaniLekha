@@ -3,23 +3,40 @@ from typing import Optional, Literal
 
 
 class dataExtraction(BaseModel):
-    name: str = Field(description="Farmer's full name")
+
+    name: Optional[str] = Field(
+        default=None,
+        description="Farmer's full name"
+    )
+
     phone: Optional[str] = Field(
         default=None,
         description="Farmer's mobile number"
     )
-    village: str = Field(description="Farmer's village")
 
-    work_type: Literal["rotavator","cultivator","plough","seeder", "nagarti", 'khudwa-cutter' ] = Field(
-        description=(
-            "Type of agricultural tractor implement used for the work, "
-            "e.g. rotavator, cultivator, plough, seeder, nagarti, khudwa, cutter."
-        )
+    village: Optional[str] = Field(
+        default=None,
+        description="Farmer's village"
     )
-    area_acre: float = Field(
+
+    work_type: Optional[Literal[
+        "rotavator",
+        "cultivator",
+        "plough",
+        "seeder",
+        "nagarti",
+        "khudwa-cutter"
+    ]] = Field(
+        default=None,
+        description="Type of agricultural tractor implement used"
+    )
+
+    area_acre: Optional[float] = Field(
+        default=None,
         gt=0,
         description="Total land area covered in acres"
     )
+
     notes: Optional[str] = Field(
         default=None,
         description="Additional information"
