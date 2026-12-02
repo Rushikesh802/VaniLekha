@@ -1,4 +1,4 @@
-from typing import TypedDict, Literal
+from typing import TypedDict, Literal, Dict
 from langgraph.graph import MessagesState
 
 class ChatState(TypedDict):
@@ -7,5 +7,6 @@ class ChatState(TypedDict):
     sentiment: Literal['add_new_work', 'query']
     query: str
     response: str
+    data: Dict
     
     

@@ -23,8 +23,10 @@ builder.add_edge('add_work', END)
 
 graph = builder.compile()
 
-i = {'query': 'sunil patil 10 acre fertilser'}
+i = {'query': 'sunil patil 10 acre cultivator tarhavad'}
 
 r = graph.invoke(i)
 
+
 print(r)
+print(r['data'])
