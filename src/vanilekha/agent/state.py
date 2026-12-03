@@ -9,7 +9,7 @@ class ChatState(MessagesState):
     query: str | None
     response: str | None
 
-    data: dataExtraction | None
+    work_data: dataExtraction | None
     missing_fields: list[str]
 
     is_valid: bool

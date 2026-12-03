@@ -2,6 +2,8 @@ from .state import ChatState
 from vanilekha.models.chat_model import data_extraction_model
 from vanilekha.schemas.data_extraction import dataExtraction
 from langgraph.types import interrupt
+from typing import Literal
+from langgraph.types import Command
 
 
 def add_work(state: ChatState):
@@ -20,52 +22,51 @@ def add_work(state: ChatState):
     else: final_data = new_data
 
 
-    return {'data' : final_data}
+    return {'work_data' : final_data}
 
 def ask_missing_fields(state: ChatState):
 
-    response = interrupt({
+    result = interrupt({
         "type": "missing-fields",
-        "message": state["response"],
-        "data": state["data"].model_dump()
+        "data": state['work_data'].model_dump()
     })
 
-    return {"query": response["query"]}
+    return {"query": result["query"]}
 
-def validate_data(state: ChatState):
+def data_validation(state: ChatState) -> Command[Literal["ask_missing_fields", "confirmation_node"]]:
 
-    data = state["data"]
+    data = state["work_data"]
 
     required_fields = [
-        "name",
-        "village",
+        "farmer_name",
         "work_type",
-        "area_acre"
+        "area",
+        'village'
     ]
 
-    missing = [
-        field for field in required_fields
-        if getattr(data, field) is None
-    ]
+    missing_fields = [
+    field for field in required_fields
+    if getattr(data, field, None) is None
+    or getattr(data, field, None) == ""
+]
 
-    if missing:
-        return {
-            "missing_fields": missing,
-            "status": "incomplete",
-            "response": f"Please provide: {', '.join(missing)}"
-        }
+    if missing_fields:
+        return Command(
+            update={
+                "missing_fields": missing_fields,
+                "validation_status": "incomplete"
+            },
+            goto="ask_missing_fields"
+        )
 
-    return {
-        "missing_fields": [],
-        "status": "valid"
-    }
-
-def check_validation(state: ChatState):
-
-    if state["status"] == "incomplete":
-        return "ask_missing"
-
-    else: return "confirmation_node"
+    return Command(
+        update={
+            "validation_status": "valid",
+            "missing_fields": [],
+            "validation_error": None
+        },
+        goto="confirmation_node"
+    )
 
 def confirmation_node(state: ChatState):
 
