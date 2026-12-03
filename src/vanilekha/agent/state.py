@@ -5,7 +5,7 @@ from vanilekha.schemas.data_extraction import dataExtraction
 
 class ChatState(MessagesState):
 
-    intent: Literal["add_new_work", "query"]
+    intent: Literal["add_new_work", "query", "general"]
     query: str | None
     response: str | None
 

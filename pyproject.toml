@@ -12,6 +12,7 @@ dependencies = [
     "dotenv>=0.9.9",
     "fastapi>=0.165.0",
     "langchain>=1.5.2",
+    "langchain-cohere>=0.6.0",
     "langchain-groq>=1.2.1",
     "langgraph>=1.2.24",
     "langsmith>=0.16.3",
