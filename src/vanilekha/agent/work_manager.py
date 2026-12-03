@@ -9,7 +9,7 @@ from langgraph.types import Command
 def add_work(state: ChatState):
     new_data = data_extraction_model.invoke(state['query'])
 
-    old_data = state.get('data')
+    old_data = state.get('work_data')
 
     if old_data:
         merged_data = old_data.model_dump()
@@ -37,18 +37,18 @@ def data_validation(state: ChatState) -> Command[Literal["ask_missing_fields", "
 
     data = state["work_data"]
 
-    required_fields = [
-        "farmer_name",
-        "work_type",
-        "area",
-        'village'
-    ]
+    required_fields = {
+        "farmer_name": "farmer_name",
+        "work_type": "work_type",
+        "area": "area_acre",
+        "village": "village",
+    }
 
     missing_fields = [
-    field for field in required_fields
-    if getattr(data, field, None) is None
-    or getattr(data, field, None) == ""
-]
+        field for field, attribute in required_fields.items()
+        if getattr(data, attribute) is None
+        or getattr(data, attribute) == ""
+    ]
 
     if missing_fields:
         return Command(
@@ -74,7 +74,7 @@ def confirmation_node(state: ChatState):
     response = interrupt({
         'type': 'confirmation-required',
         'message': 'Please confirm this farm work record',
-        'data': state['data'].model_dump()
+        'data': state['work_data'].model_dump()
         }
     )
 

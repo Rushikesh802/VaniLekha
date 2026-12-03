@@ -4,7 +4,7 @@ from typing import Optional, Literal
 
 class dataExtraction(BaseModel):
 
-    name: Optional[str] = Field(
+    farmer_name: Optional[str] = Field(
         default=None,
         description="Farmer's full name"
     )

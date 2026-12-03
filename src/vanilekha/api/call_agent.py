@@ -1,18 +1,12 @@
-from vanilekha.agent.graph import agent
+from vanilekha.services.chat_service import process_message
 from fastapi import APIRouter, HTTPException
 
 router = APIRouter()
 
-chatbot = agent()
 
-config = {'configurable': {
-    'thread_id': 1
-}}
+thread_id = 5
 
 @router.post('/call_agent')
 def call_agent(query: str):
-    try:
-        response = chatbot.invoke({'query': query}, config=config)
-        return response
-    except HTTPException as e:
-        raise e
+    response = process_message(thread_id=thread_id, message=query)
+    return response

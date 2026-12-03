@@ -1,19 +1,20 @@
-from typing import Literal
+from typing import Literal, Optional
 from langgraph.graph import MessagesState
 from vanilekha.schemas.data_extraction import dataExtraction
 
 
 class ChatState(MessagesState):
-    intent: Literal["add_new_work", "query"]
 
+    intent: Literal["add_new_work", "query"]
     query: str | None
     response: str | None
 
     work_data: dataExtraction | None
     missing_fields: list[str]
 
-    is_valid: bool
     confirmed: bool | None
+    validation_status: str
+    validation_error: Optional[str]
 
     status: Literal[
         "extracting",

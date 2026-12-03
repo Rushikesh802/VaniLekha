@@ -7,7 +7,7 @@ from vanilekha.schemas.data_extraction import dataExtraction
 
 load_dotenv()
 
-model = init_chat_model(model='openai/gpt-oss-20b', model_provider='groq')
+model = init_chat_model(model='openai/gpt-oss-120b', model_provider='groq')
 
 intent_model = model.with_structured_output(intentSchema)
 
