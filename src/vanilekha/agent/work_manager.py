@@ -21,6 +21,17 @@ def add_work(state: ChatState):
 
 
     return {'data' : final_data}
+
+def ask_missing_fields(state: ChatState):
+
+    response = interrupt({
+        "type": "missing-fields",
+        "message": state["response"],
+        "data": state["data"].model_dump()
+    })
+
+    return {"query": response["query"]}
+
 def validate_data(state: ChatState):
 
     data = state["data"]
@@ -52,9 +63,9 @@ def validate_data(state: ChatState):
 def check_validation(state: ChatState):
 
     if state["status"] == "incomplete":
-        return 'END'
+        return "ask_missing"
 
-    return "confirmation_node"
+    else: return "confirmation_node"
 
 def confirmation_node(state: ChatState):
 
@@ -62,7 +73,7 @@ def confirmation_node(state: ChatState):
     response = interrupt({
         'type': 'confirmation-required',
         'message': 'Please confirm this farm work record',
-        'data': state['data']
+        'data': state['data'].model_dump()
         }
     )
 
