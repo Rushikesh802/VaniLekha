@@ -1,10 +1,10 @@
-from langchain.chat_models import init_chat_model
 from langgraph.graph import StateGraph, END, START
 from vanilekha.agent.state import ChatState
 from vanilekha.agent.work_manager import add_work, validate_data, confirmation_node, check_validation, ask_missing_fields
 from vanilekha.agent.tools import intent_node, check_intent, query
 from dotenv import load_dotenv
 from langgraph.checkpoint.memory import InMemorySaver
+
 load_dotenv()
 
 db = InMemorySaver()
@@ -38,8 +38,6 @@ def agent():
     builder.add_edge('query', END)
 
 
-    graph = builder.compile()
+    graph = builder.compile(checkpointer=db)
 
     return graph
-
-
