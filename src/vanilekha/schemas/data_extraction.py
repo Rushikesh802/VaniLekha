@@ -1,8 +1,9 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, Literal
 
 
 class dataExtraction(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"required": ["farmer_name"]})
 
     farmer_name: Optional[str] = Field(
         default=None,

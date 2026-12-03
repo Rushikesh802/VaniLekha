@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 router = APIRouter()
 
 
-thread_id = 5
+thread_id = 6
 
 @router.post('/call_agent')
 def call_agent(query: str):

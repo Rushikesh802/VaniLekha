@@ -12,4 +12,4 @@ model2 = init_chat_model(model='command-a-plus-05-2026', model_provider='cohere'
 
 intent_model = model2.with_structured_output(intentSchema)
 
-data_extraction_model = model.with_structured_output(dataExtraction)
+data_extraction_model = model2.with_structured_output(dataExtraction)
