@@ -1,12 +1,10 @@
 from vanilekha.services.chat_service import process_message
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 router = APIRouter()
 
 
-thread_id = 7
-
 @router.post('/call_agent')
-def call_agent(query: str):
+def call_agent(query: str, thread_id: str = "9"):
     response = process_message(thread_id=thread_id, message=query)
     return response

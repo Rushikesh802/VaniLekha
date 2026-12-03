@@ -30,10 +30,17 @@ def process_message(thread_id: str, message: str):
                 config=config
             )
 
+        elif interrupt_data["type"] == "edit-required":
+
+            return chatbot.invoke(
+                Command(resume={"query": message}),
+                config=config
+            )
+
         elif interrupt_data["type"] == "confirmation-required":
 
             return chatbot.invoke(
-                Command(resume={"confirmed": message}),
+                Command(resume={"action": message}),
                 config=config
             )
 

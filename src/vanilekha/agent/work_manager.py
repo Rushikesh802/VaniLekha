@@ -59,10 +59,16 @@ def add_work(state: ChatState):
 
 def ask_missing_fields(state: ChatState):
 
+    interrupt_type = "edit-required" if not state["missing_fields"] else "missing-fields"
     result = interrupt({
-        "type": "missing-fields",
+        "type": interrupt_type,
         "data": state['work_data'].model_dump(),
         "missing_fields": state["missing_fields"],
+        "message": (
+            "Please tell me what you want to edit"
+            if interrupt_type == "edit-required"
+            else "Please provide the missing fields"
+        ),
     })
 
     return {"query": result["query"]}
@@ -98,16 +104,41 @@ def data_validation(state: ChatState) -> Command[Literal["ask_missing_fields", "
 
 def confirmation_node(state: ChatState) -> Literal["save_data", 'END', "ask_missing_fields"]:
 
-
-    response = interrupt({
+    interrupt_payload = {
         'type': 'confirmation-required',
         'message': 'Please confirm this farm work record',
         'data': state['work_data'].model_dump(),
         "actions": ["approve", "edit", "reject"]
-        }
-    )
+    }
 
-    action = response.get('action')
+    while True:
+        response = interrupt(interrupt_payload)
+        raw_action = str(response.get("action", "")).strip().lower()
+
+        action_aliases = {
+            "approve": "approve",
+            "approved": "approve",
+            "yes": "approve",
+            "y": "approve",
+            "confirm": "approve",
+            "edit": "edit",
+            "change": "edit",
+            "modify": "edit",
+            "reject": "reject",
+            "rejected": "reject",
+            "no": "reject",
+            "n": "reject",
+            "cancel": "reject",
+        }
+        action = action_aliases.get(raw_action)
+
+        if action:
+            break
+
+        interrupt_payload = {
+            **interrupt_payload,
+            "error": "Invalid response. Use approve, edit, or reject.",
+        }
 
     if action == 'approve':
         return Command(
