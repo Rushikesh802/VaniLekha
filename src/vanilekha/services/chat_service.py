@@ -32,7 +32,6 @@ def process_message(thread_id: str, message: str):
 
         elif interrupt_data["type"] == "confirmation-required":
 
-            # Confirmation parsing should be handled separately.
             return chatbot.invoke(
                 Command(resume={"confirmed": message}),
                 config=config

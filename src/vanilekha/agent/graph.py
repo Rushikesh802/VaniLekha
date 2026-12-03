@@ -1,5 +1,6 @@
 from langgraph.graph import StateGraph, END, START
 from vanilekha.agent.state import ChatState
+from vanilekha.agent.data_saver import save_data
 from vanilekha.agent.work_manager import add_work, confirmation_node, data_validation, ask_missing_fields
 from vanilekha.agent.tools import intent_node, check_intent, query, general_response
 from dotenv import load_dotenv
@@ -20,6 +21,7 @@ def agent():
     builder.add_node('query', query)
     builder.add_node('general_response', general_response)
     builder.add_node('ask_missing_fields', ask_missing_fields)
+    builder.add_node('save_data', save_data)
 
     # edges
     builder.add_edge(START, 'intent_node')
@@ -30,8 +32,8 @@ def agent():
 
     # add work flow edges
     builder.add_edge('add_work', 'data_validation')
-    builder.add_edge('confirmation_node', END)
     builder.add_edge('ask_missing_fields', 'add_work')
+    builder.add_edge('save_data', END)
 
 
     # quer-resolved workflow

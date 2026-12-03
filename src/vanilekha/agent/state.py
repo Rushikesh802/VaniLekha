@@ -12,18 +12,9 @@ class ChatState(MessagesState):
     work_data: dataExtraction | None
     missing_fields: list[str]
 
-    confirmed: bool | None
     validation_status: str
     validation_error: Optional[str]
 
-    status: Literal[
-        "extracting",
-        "waiting_for_fields",
-        "waiting_for_confirmation",
-        "approved",
-        "rejected",
-        "saved",
-        "completed",
-    ]
+    confirmation_status: Literal["edit", "approved", "rejected"]
     
     

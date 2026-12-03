@@ -1,6 +1,7 @@
 from .state import ChatState
 from vanilekha.models.chat_model import data_extraction_model
 from vanilekha.schemas.data_extraction import dataExtraction
+from langgraph.graph.state import END
 from langgraph.types import interrupt
 from typing import Literal
 from langgraph.types import Command
@@ -95,15 +96,36 @@ def data_validation(state: ChatState) -> Command[Literal["ask_missing_fields", "
         goto="confirmation_node"
     )
 
-def confirmation_node(state: ChatState):
+def confirmation_node(state: ChatState) -> Literal["save_data", 'END', "ask_missing_fields"]:
 
 
     response = interrupt({
         'type': 'confirmation-required',
         'message': 'Please confirm this farm work record',
-        'data': state['work_data'].model_dump()
+        'data': state['work_data'].model_dump(),
+        "actions": ["approve", "edit", "reject"]
         }
     )
 
-    return {'confirmed': response['confirmed']}
+    action = response.get('action')
+
+    if action == 'approve':
+        return Command(
+            update={
+            'confirmation_status': 'approved',
+        },
+        goto='save_data')
+
+    elif action == 'edit':
+        return Command(
+            update={
+            'confirmation_status': 'edit'
+        },
+        goto='ask_missing_fields')
+
+    else: 
+        return Command(
+            update={'confirmation_status': 'rejected'},
+            goto=END)
+
 
