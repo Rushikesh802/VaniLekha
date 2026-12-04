@@ -6,7 +6,7 @@ from vanilekha.models.chat_model import find_customer_model
 from vanilekha.schemas.find_customer import FindCustomer
 
 
-def query(state: ChatState):
+def invoice_request(state: ChatState):
     farmer_info = find_customer_model.invoke(state["query"])
     return {"farmer_work_data": data_search(farmer_info)}
 

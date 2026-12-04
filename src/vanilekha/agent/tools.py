@@ -14,7 +14,7 @@ def check_intent(state: ChatState):
     if state['intent'] == 'general':
         return 'general_response'
 
-    return 'query'
+    return 'invoice_request'
 
 
 def general_response(state: ChatState):

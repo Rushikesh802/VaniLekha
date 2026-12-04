@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, END, START
 from vanilekha.agent.state import ChatState
 from vanilekha.agent.data_saver import save_data
-from vanilekha.agent.bill_genrator import query
+from vanilekha.agent.bill_genrator import invoice_request
 from vanilekha.agent.work_manager import add_work, confirmation_node, data_validation, ask_missing_fields
 from vanilekha.agent.tools import intent_node, check_intent, general_response
 from dotenv import load_dotenv
@@ -19,7 +19,7 @@ def agent(checkpointer: AsyncPostgresSaver):
     builder.add_node('add_work', add_work)
     builder.add_node('data_validation', data_validation)
     builder.add_node('confirmation_node', confirmation_node)
-    builder.add_node('query', query)
+    builder.add_node('invoice_request', invoice_request)
     builder.add_node('general_response', general_response)
     builder.add_node('ask_missing_fields', ask_missing_fields)
     builder.add_node('save_data', save_data)
@@ -37,8 +37,8 @@ def agent(checkpointer: AsyncPostgresSaver):
     builder.add_edge('save_data', END)
 
 
-    # quer-resolved workflow
-    builder.add_edge('query', END)
+    # invoice request workflow
+    builder.add_edge('invoice_request', END)
     builder.add_edge('general_response', END)
 
 
