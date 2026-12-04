@@ -15,7 +15,6 @@ class FindCustomer(BaseModel):
         default=None,
         description=(
             "Farmer's village name only. Exclude request/action words such as "
-            "'bill'; for 'Rushikesh Patil bill Tarhavad', the village is "
-            "'Tarhavad'."
+            "'bill'; for 'Rushikesh Patil bill Tarhavad', "
         )
     )
