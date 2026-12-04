@@ -151,13 +151,15 @@ uv sync
 
 ### 3. Configure environment variables
 
-Create a `.env` file in the repository root:
+Copy `.env.example` to `.env` in the repository root and fill in the values:
 
 ```dotenv
-GROQ_API_KEY=your_groq_api_key
-COHERE_API_KEY=your_cohere_api_key
-DATABASE_PASSWORD=your_supabase_database_password
+GROQ_API_KEY=replace_with_groq_api_key
+COHERE_API_KEY=replace_with_cohere_api_key
+DATABASE_URL=replace_with_supabase_postgres_connection_string
 ```
+
+Get `DATABASE_URL` from your Supabase project's **Connect** dialog. Use the PostgreSQL connection string (not the Supabase API URL or publishable key), and keep any SSL options provided in the URI. The connection string is loaded when the application starts; the database must be reachable and allow the app to create LangGraph checkpoint tables.
 
 ### 4. Start the API
 
@@ -176,10 +178,7 @@ Open the interactive documentation at:
 | --- | --- | --- |
 | `GROQ_API_KEY` | Yes | Authenticates the Groq chat model |
 | `COHERE_API_KEY` | Yes | Authenticates the Cohere structured-output models |
-| `DATABASE_PASSWORD` | Yes | Supplies the password for the Supabase PostgreSQL connection |
-| `SUPABASE_URL` | Optional | Reserved for direct Supabase integration |
-| `SUPABASE_PUBLISHABLE_KEY` | Optional | Reserved for Supabase client integration |
-| `DATABASE_URL` | Optional | Reserved for a configurable database URL |
+| `DATABASE_URL` | Yes | Supabase PostgreSQL connection string used for LangGraph checkpoints |
 
 Do not commit `.env` or API credentials to source control.
 
