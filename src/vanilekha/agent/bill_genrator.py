@@ -8,7 +8,10 @@ from vanilekha.schemas.find_customer import FindCustomer
 
 def invoice_request(state: ChatState):
     farmer_info = find_customer_model.invoke(state["query"])
-    return {"farmer_work_data": data_search(farmer_info)}
+    invoice_data = data_search(farmer_info)
+    if invoice_data['found']:
+        pdf_genration(invoice_data)
+    return {"farmer_work_data": invoice_data}
 
 
 def data_search(farmer_info: FindCustomer) -> dict[str, object]:
@@ -77,3 +80,5 @@ def data_search(farmer_info: FindCustomer) -> dict[str, object]:
         }
 
 
+def pdf_genration(data):
+    pass

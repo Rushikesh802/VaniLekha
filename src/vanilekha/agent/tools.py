@@ -1,5 +1,6 @@
 from .state import ChatState
 from vanilekha.models.chat_model import intent_model, model2
+from .prompts import general_query
 
 def intent_node(state: ChatState):
     query = state["query"]
@@ -20,9 +21,8 @@ def check_intent(state: ChatState):
 def general_response(state: ChatState):
 
     query = state['query']
-
-    response = model2.invoke(query)
-
+    chain = general_query | model2
+    response = chain.invoke(query)
     return {
         'response': response.content
     }

@@ -1,17 +1,11 @@
 from vanilekha.agent.graph import agent
 from langgraph.types import Command
 from fastapi import Request
+from vanilekha.core.config import config
 
-
-async def process_message(thread_id: str, message: str, request: Request):
+async def process_message(message: str, request: Request):
 
     chatbot = request.app.state.chatbot
-
-    config = {
-        "configurable": {
-            "thread_id": thread_id
-        }
-    }
 
     snapshot = await chatbot.aget_state(config)
 
