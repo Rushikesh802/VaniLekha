@@ -17,10 +17,6 @@ def check_intent(state: ChatState):
     return 'query'
 
 
-def query(state: ChatState):
-    return {'response': 'Your query is resloved'}
-
-
 def general_response(state: ChatState):
 
     query = state['query']
