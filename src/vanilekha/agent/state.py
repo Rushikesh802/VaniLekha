@@ -15,7 +15,7 @@ class ChatState(MessagesState):
     validation_status: str
     validation_error: Optional[str]
 
-    farmer_work_data = dict[str, object] | None
+    farmer_work_data: dict[str, object] | None
 
     confirmation_status: Literal["edit", "approved", "rejected"]
     
