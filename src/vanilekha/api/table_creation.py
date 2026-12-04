@@ -1,5 +1,4 @@
-from vanilekha.database.base import Base
-from vanilekha.database.connection import engine
+from vanilekha.database.connection import engine, Base
 from vanilekha.database.models import Customer, WorkRecord
 
 

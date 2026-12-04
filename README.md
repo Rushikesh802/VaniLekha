@@ -8,7 +8,7 @@
 
 **VaniLekha** is an AI-assisted agricultural work-recording application. It provides a FastAPI service backed by LangGraph and LLM providers, designed to turn conversational input into structured farm-work records.
 
-> Status: The conversational agent, structured extraction, validation, confirmation flow, and database models are implemented. Final record persistence and WhatsApp integration are still under development.
+> Status: The conversational agent, structured extraction, validation, confirmation flow, and persistence of confirmed work records are implemented. WhatsApp integration is still under development.
 
 ---
 
@@ -52,6 +52,7 @@ The current implementation supports:
 - **Editable state** — Users can update extracted values before confirmation.
 - **Threaded sessions** — Preserve in-memory state per `thread_id`.
 - **Typed database entities** — Model customers and work records with SQLAlchemy.
+- **Customer-aware records** — Match customers by name and village, then attach each confirmed job to that customer.
 
 ## How it works
 
@@ -159,7 +160,7 @@ COHERE_API_KEY=replace_with_cohere_api_key
 DATABASE_URL=replace_with_supabase_postgres_connection_string
 ```
 
-Get `DATABASE_URL` from your Supabase project's **Connect** dialog. Use the PostgreSQL connection string (not the Supabase API URL or publishable key), and keep any SSL options provided in the URI. The connection string is loaded when the application starts; the database must be reachable and allow the app to create LangGraph checkpoint tables.
+Get `DATABASE_URL` from your Supabase project's **Connect** dialog. Use the PostgreSQL connection string (not the Supabase API URL or publishable key), and keep any SSL options provided in the URI. The connection string is loaded when the application starts; the database must be reachable and allow the app to create the customer, work-record, and LangGraph checkpoint tables. Confirmed work records are saved to the Supabase PostgreSQL database configured by `DATABASE_URL`.
 
 ### 4. Start the API
 
@@ -254,12 +255,18 @@ The SQLAlchemy entities are defined for:
 - `customers`
 - `work_records`
 
-`WorkRecord` includes work type, date, area, total amount, amount paid, notes, and a computed balance. `Customer` includes name, phone, village, and a relationship to associated work records.
+`WorkRecord` includes work type, date, area, optional total amount, amount paid, notes, and a computed balance. Confirmed work is added as a new `work_records` row; the customer is matched case-insensitively by name and village or created if no match exists. Work date defaults to the current date. `Customer` includes name, phone, village, and a relationship to associated work records.
 
-Create tables directly with:
+The app creates the customer and work-record tables during startup. You can also create them manually with:
 
 ```bash
 uv run python -m vanilekha.api.table_creation
+```
+
+For an existing PostgreSQL database where `work_records.total_amount` is still `NOT NULL`, make it nullable once before saving records without an amount:
+
+```sql
+ALTER TABLE work_records ALTER COLUMN total_amount DROP NOT NULL;
 ```
 
 Alembic configuration exists under `migrations/`. When migrations are wired to the same database configuration, run:
@@ -300,8 +307,8 @@ Before opening a pull request:
 
 ## Roadmap
 
-- [ ] Persist confirmed records in PostgreSQL
-- [ ] Link work records to customers
+- [x] Persist confirmed records in PostgreSQL
+- [x] Link work records to customers
 - [ ] Register health and table-management routers in the application
 - [ ] Add Alembic autogeneration using SQLAlchemy metadata
 - [ ] Add automated unit and integration tests
