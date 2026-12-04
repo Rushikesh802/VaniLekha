@@ -1,9 +1,12 @@
 from fastapi import FastAPI
-from sqlalchemy import text
+from vanilekha.core.lifespan import lifespan
 from vanilekha.api import  call_agent
 
 
-app = FastAPI()
+app = FastAPI(
+    lifespan=lifespan,
+    title='VaniLekha',
+)
 
 @app.get('/')
 def home():

@@ -1,9 +1,11 @@
 from vanilekha.agent.graph import agent
 from langgraph.types import Command
-chatbot = agent()
+from fastapi import Request
 
 
-def process_message(thread_id: str, message: str):
+async def process_message(thread_id: str, message: str, request: Request):
+
+    chatbot = request.app.state.chatbot
 
     config = {
         "configurable": {
@@ -11,7 +13,7 @@ def process_message(thread_id: str, message: str):
         }
     }
 
-    snapshot = chatbot.get_state(config)
+    snapshot = await chatbot.aget_state(config)
 
     if snapshot.tasks and any(
         task.interrupts for task in snapshot.tasks
@@ -25,26 +27,26 @@ def process_message(thread_id: str, message: str):
 
         if interrupt_data["type"] == "missing-fields":
 
-            return chatbot.invoke(
+            return await chatbot.ainvoke(
                 Command(resume={"query": message}),
                 config=config
             )
 
         elif interrupt_data["type"] == "edit-required":
 
-            return chatbot.invoke(
+            return await chatbot.ainvoke(
                 Command(resume={"query": message}),
                 config=config
             )
 
         elif interrupt_data["type"] == "confirmation-required":
 
-            return chatbot.invoke(
+            return await chatbot.ainvoke(
                 Command(resume={"action": message}),
                 config=config
             )
 
-    return chatbot.invoke(
+    return await chatbot.ainvoke(
         {"query": message},
         config=config
     )

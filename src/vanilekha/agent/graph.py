@@ -4,13 +4,13 @@ from vanilekha.agent.data_saver import save_data
 from vanilekha.agent.work_manager import add_work, confirmation_node, data_validation, ask_missing_fields
 from vanilekha.agent.tools import intent_node, check_intent, query, general_response
 from dotenv import load_dotenv
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
 
 load_dotenv()
 
-db = InMemorySaver()
 
-def agent():
+def agent(checkpointer: AsyncPostgresSaver):
     builder = StateGraph(ChatState)
 
     # nodes
@@ -41,6 +41,6 @@ def agent():
     builder.add_edge('general_response', END)
 
 
-    graph = builder.compile(checkpointer=db)
+    graph = builder.compile(checkpointer=checkpointer)
 
     return graph
