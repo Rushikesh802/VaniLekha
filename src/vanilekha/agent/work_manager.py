@@ -1,4 +1,4 @@
-from .state import ChatState
+from .state import ChatState, get_work_data
 from vanilekha.models.chat_model import data_extraction_model
 from vanilekha.schemas.data_extraction import dataExtraction
 from langgraph.graph.state import END
@@ -14,9 +14,9 @@ REQUIRED_FIELDS = {
 }
 
 def add_work(state: ChatState):
-    old_data = state.get('work_data')
+    old_data = get_work_data(state)
 
-    if old_data:
+    if old_data is not None:
         missing_fields = state.get("missing_fields", [])
         extraction_query = state["query"]
 
@@ -60,10 +60,13 @@ def add_work(state: ChatState):
 def ask_missing_fields(state: ChatState):
 
     interrupt_type = "edit-required" if not state["missing_fields"] else "missing-fields"
+    work_data = get_work_data(state)
+    if work_data is None:
+        raise ValueError("Cannot ask for missing fields without work data.")
 
     result = interrupt({
         "type": interrupt_type,
-        "data": state['work_data'].model_dump(),
+        "data": work_data.model_dump(),
         "missing_fields": state["missing_fields"],
         "message": (
             "Please tell me what you want to edit"
@@ -76,7 +79,9 @@ def ask_missing_fields(state: ChatState):
 
 def data_validation(state: ChatState) -> Command[Literal["ask_missing_fields", "confirmation_node"]]:
 
-    data = state["work_data"]
+    data = get_work_data(state)
+    if data is None:
+        raise ValueError("Cannot validate work data when it is missing.")
 
 
     missing_fields = [
@@ -105,11 +110,14 @@ def data_validation(state: ChatState) -> Command[Literal["ask_missing_fields", "
 
 def confirmation_node(state: ChatState) -> Literal["save_data", 'END', "ask_missing_fields"]:
 
+    work_data = get_work_data(state)
+    if work_data is None:
+        raise ValueError("Cannot confirm work data when it is missing.")
 
     response = interrupt({
         'type': 'confirmation-required',
         'message': 'Please confirm this farm work record',
-        'data': state['work_data'].model_dump(),
+        'data': work_data.model_dump(),
         "actions": ["approve", "edit", "reject"]
         }
     )

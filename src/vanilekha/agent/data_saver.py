@@ -2,11 +2,11 @@ from datetime import date
 from sqlalchemy import func, select
 from vanilekha.database.connection import SessionLocal
 from vanilekha.database.models import Customer, WorkRecord
-from .state import ChatState
+from .state import ChatState, get_work_data
 
 
 def save_data(state: ChatState) -> dict:
-    work_data = state.get("work_data")
+    work_data = get_work_data(state)
     if work_data is None:
         raise ValueError("Cannot save a work record without work data.")
 
@@ -17,7 +17,7 @@ def save_data(state: ChatState) -> dict:
     if work_data.work_type is None or work_data.area_acre is None:
         raise ValueError("Work type and area are required to save a work record.")
 
-    data = state["work_data"].model_dump()
+    data = work_data.model_dump()
 
     with SessionLocal.begin() as db:
         customer = db.scalar(
