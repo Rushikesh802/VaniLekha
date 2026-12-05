@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, END, START
 from vanilekha.agent.state import ChatState
 from vanilekha.agent.data_saver import save_data
-from vanilekha.agent.bill_genrator import invoice_request
+from vanilekha.agent.invoice_manager import invoice_request
 from vanilekha.agent.work_manager import add_work, confirmation_node, data_validation, ask_missing_fields
 from vanilekha.agent.tools import intent_node, check_intent, general_response
 from dotenv import load_dotenv
