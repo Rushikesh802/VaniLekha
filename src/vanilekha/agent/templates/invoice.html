@@ -19,33 +19,35 @@
 
   <!-- ============ HEADER ============ -->
   <header class="invoice-header">
-    <div class="header-main">
-      <div class="brand-line">
-        <span class="sprout-badge">
-          <svg class="sprout" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M24 42V23M24 29C13 29 7 23 7 12c11 0 17 6 17 17ZM24 23C24 12 30 6 41 6c0 11-6 17-17 17Z"
-                  fill="none" stroke="#F7F5EC" stroke-linecap="round"
-                  stroke-linejoin="round" stroke-width="3"/>
-          </svg>
-        </span>
-        <div>
-          <div class="brand-name">VaniLekha</div>
-          <div class="brand-subtitle">AGRICULTURAL WORK MANAGEMENT</div>
-        </div>
+    <div class="header-top">
+      <img class="brand-logo" src="logo.png" alt="VaniLekha">
+      <div class="invoice-heading">
+        <h1 class="invoice-title">शेतकरी कामाचा हिशोब</h1>
+        <span class="invoice-type">WORK INVOICE</span>
       </div>
-      <h1 class="invoice-title">शेतकरी कामाचा हिशोब</h1>
-      <div class="invoice-subtitle">शेतीकामाचा तपशील आणि बिल</div>
     </div>
 
+    <div class="header-rule"></div>
+
     <div class="bill-meta">
-      <div class="bill-meta-tag">बिल</div>
-      <div class="bill-meta-row">
-        <span class="bill-date-label">दिनांक</span>
-        <span class="bill-date-value">$bill_date_text</span>
+      <div class="bill-meta-item">
+        <span class="bill-meta-label">बिल क्रमांक</span>
+        <span class="bill-meta-value">$bill_number</span>
+      </div>
+      <div class="bill-meta-item bill-date">
+        <span class="bill-meta-label">बिल दिनांक</span>
+        <span class="bill-meta-value">$bill_date_text</span>
       </div>
     </div>
+
+    <div class="invoice-subtitle">
+      <svg class="subtitle-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+        <path d="M8 9h8M8 13h5"></path>
+      </svg>
+      शेतीकामाचा तपशील आणि आर्थिक हिशोब
+    </div>
   </header>
-  <div class="header-rule"></div>
 
   <!-- ============ FARMER ============ -->
   <section class="section">

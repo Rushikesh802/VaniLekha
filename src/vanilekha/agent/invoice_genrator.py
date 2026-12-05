@@ -16,6 +16,10 @@ WORK_TYPE_LABELS = {
     "khudwa-cutter": "खुडवा कटर",
     "khudwa_cutter": "खुडवा कटर",
 }
+MARATHI_MONTHS = (
+    "जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून",
+    "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर",
+)
 
 def _mapping(value: object, field_name: str) -> Mapping[str, object]:
     if not isinstance(value, Mapping):
@@ -81,6 +85,7 @@ def _build_invoice_html(
     customer: Mapping[str, object],
     work_records: list[Mapping[str, object]],
     bill_date: date,
+    bill_number: str,
 ) -> str:
     grouped_records: dict[str, list[dict[str, object]]] = {}
     total_area = Decimal("0")
@@ -217,11 +222,15 @@ def _build_invoice_html(
     customer_name = _text(_capitalize_words(customer.get("name")))
     village = _text(_capitalize_first(customer.get("village")))
     phone = _text(customer.get("phone"))
-    bill_date_text = bill_date.strftime("%d-%m-%Y")
+    bill_date_text = (
+        f"{bill_date:%d} {MARATHI_MONTHS[bill_date.month - 1]} "
+        f"{bill_date:%Y}"
+    )
 
     return Template(
         (_TEMPLATE_DIR / "invoice.html").read_text(encoding="utf-8")
     ).substitute(
+        bill_number=bill_number,
         bill_date_text=bill_date_text,
         customer_name=customer_name,
         village=village,
@@ -250,8 +259,15 @@ def pdf_genration(state: ChatState) -> dict[str, str]:
         _mapping(record, "work record") for record in records_value
     ]
 
-    bill_date = date.today()
-    invoice_html = _build_invoice_html(customer, work_records, bill_date)
+    generated_at = datetime.now()
+    bill_date = generated_at.date()
+    bill_number = f"VL-{generated_at:%Y}-{generated_at:%m%d%H%M%S%f}"
+    invoice_html = _build_invoice_html(
+        customer,
+        work_records,
+        bill_date,
+        bill_number,
+    )
     safe_name = re.sub(
         r"[^A-Za-z0-9_-]+",
         "_",
@@ -272,7 +288,7 @@ def pdf_genration(state: ChatState) -> dict[str, str]:
 
     output_directory.mkdir(parents=True, exist_ok=True)
     output_path = output_directory / (
-        f"{safe_name}_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.pdf"
+        f"{safe_name}_{generated_at.strftime('%Y%m%d_%H%M%S_%f')}.pdf"
     )
 
     HTML(string=invoice_html, base_url=str(_TEMPLATE_DIR)).write_pdf(output_path)

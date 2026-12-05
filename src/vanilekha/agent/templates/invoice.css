@@ -36,92 +36,100 @@ body {
    HEADER
    ========================================================= */
 .invoice-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin: -14mm -14mm 0;
-  padding: 8mm 14mm 6.5mm;
+  margin: -14mm -14mm 5.5mm;
+  padding: 0 14mm 4mm;
   color: #F7F5EC;
   background: #294C35;
+  break-inside: avoid;
 }
 
-.brand-line { display: flex; align-items: center; gap: 3mm; }
-
-.sprout-badge {
+.header-top {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 11mm;
-  height: 11mm;
-  border: .35mm solid #E4E8D7;
-  border-radius: 50%;
-  background: #52623C;
+  justify-content: space-between;
+  min-height: 27mm;
 }
-.sprout { width: 6.5mm; height: 6.5mm; }
 
-.brand-name {
-  font-size: 17pt;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: .4pt;
+.brand-logo {
+  display: block;
+  width: 29mm;
+  height: 29mm;
+  object-fit: contain;
 }
-.brand-subtitle {
-  margin-top: 1.2mm;
-  color: #E4E8D7;
-  font-size: 6.5pt;
-  font-weight: 600;
-  letter-spacing: 1.6pt;
-  white-space: nowrap;
-}
+
+.invoice-heading { text-align: right; }
 
 .invoice-title {
-  margin: 4mm 0 0;
-  font-size: 20pt;
+  margin: 0;
+  font-size: 18pt;
   font-weight: 800;
   line-height: 1.2;
 }
-.invoice-subtitle {
+
+.invoice-type {
+  display: inline-block;
   margin-top: 1mm;
+  padding: .5mm 2mm;
+  border: .35mm solid #E4E8D7;
+  border-radius: 5mm;
   color: #E4E8D7;
-  font-size: 10.5pt;
+  font-family: sans-serif;
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: .5pt;
+}
+
+.invoice-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  margin-top: 3mm;
+  padding: 2.5mm 3mm;
+  border-radius: 3mm;
+  color: #F7F5EC;
+  background: #52623C;
+  font-size: 10pt;
   font-weight: 500;
 }
 
-/* Date card on the right */
+.subtitle-icon {
+  width: 4mm;
+  height: 4mm;
+  flex: 0 0 auto;
+  color: #E4E8D7;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
 .bill-meta {
-  min-width: 44mm;
-  border: .35mm solid #52623C;
-  border-radius: 2.5mm;
-  background: #F7F5EC;
-  color: #294C35;
-  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  padding: 2.5mm 0;
 }
-.bill-meta-tag {
-  padding: 1.2mm 4mm;
-  background: #795334;
-  color: #F7F5EC;
-  font-size: 8pt;
-  font-weight: 700;
-  letter-spacing: 1.2pt;
-  text-align: center;
+
+.bill-meta-item { display: flex; flex-direction: column; }
+.bill-date { text-align: right; }
+.bill-meta-label {
+  color: #E4E8D7;
+  font-size: 9pt;
+  font-weight: 500;
 }
-.bill-meta-row { padding: 2.5mm 4mm 3mm; text-align: center; }
-.bill-date-label { display: block; color: #795334; font-size: 8pt; font-weight: 500; }
-.bill-date-value {
+.bill-meta-value {
   display: block;
-  margin-top: .5mm;
-  font-size: 13pt;
+  margin-top: .3mm;
+  color: #F7F5EC;
+  font-size: 11pt;
   font-weight: 700;
-  letter-spacing: .3pt;
   white-space: nowrap;
 }
 
-/* Soil-coloured accent rule under the header */
 .header-rule {
-  height: 1.2mm;
-  margin: 0 -14mm 5.5mm;
-  background: #795334;
-  border-bottom: .6mm solid #E4E8D7;
+  height: .3mm;
+  margin: 0;
+  background: #52623C;
 }
 
 /* =========================================================
