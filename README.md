@@ -197,6 +197,23 @@ uv run uvicorn vanilekha.main:app --reload --host 0.0.0.0 --port 8000
 uv run uvicorn vanilekha.main:app --host 0.0.0.0 --port 8000
 ```
 
+### Run with Docker
+
+Docker runs the API on Linux and installs the native libraries WeasyPrint needs,
+so MSYS2 is not required inside the container. Docker Compose passes settings
+from the root `.env` file and stores generated PDFs in the local `invoices/`
+directory.
+
+After creating `.env` with the required settings, build and start the API:
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:8000/docs> to check the API. Stop it with `Ctrl+C`, or
+run `docker compose down`. Keep `.env` out of source control and configure
+secrets in your hosting provider when deploying.
+
 ## API reference
 
 ### Root

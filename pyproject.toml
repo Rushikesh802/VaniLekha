@@ -24,6 +24,7 @@ dependencies = [
     "sqlalchemy>=2.1.9",
     "supabase>=2.34.1",
     "uvicorn>=0.55.0",
+    "weasyprint>=70.0",
 ]
 
 [project.scripts]

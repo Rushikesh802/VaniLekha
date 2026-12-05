@@ -1,0 +1,24 @@
+
+services:
+  api:
+    build: .
+    container_name: vanilekha-api
+
+    env_file:
+      - .env
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./src:/app/src
+      - ./invoices:/app/invoices
+
+    command: >
+      uvicorn vanilekha.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/src
+
+    restart: unless-stopped
