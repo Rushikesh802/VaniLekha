@@ -18,7 +18,6 @@ class ChatState(MessagesState):
     farmer_work_data: dict[str, object] | None
 
     confirmation_status: Literal["edit", "approved", "rejected"]
-    farmers: List
 
 
 def get_work_data(state: ChatState) -> dataExtraction | None:

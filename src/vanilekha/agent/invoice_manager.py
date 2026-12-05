@@ -5,13 +5,13 @@ from vanilekha.database.connection import SessionLocal
 from vanilekha.database.models import Customer
 from vanilekha.models.chat_model import find_customer_model
 from vanilekha.schemas.find_customer import FindCustomer
+from langgraph.types import Command
+from .invoice_genrator import pdf_genration
 
 
 def invoice_request(state: ChatState):
     farmer_info = find_customer_model.invoke(state["query"])
     invoice_data = data_search(farmer_info)
-    if invoice_data['found']:
-        pdf_genration(invoice_data)
     return {"farmer_work_data": invoice_data}
 
 
@@ -80,11 +80,6 @@ def data_search(farmer_info: FindCustomer) -> dict[str, object]:
                 ],
             })
 
-        return {
-            "found": True,
-            "farmers": results,
-        }
+        return {"found": True, "farmers": results, "farmer_name": name, "village": village}
 
 
-def pdf_genration(data):
-    pass
