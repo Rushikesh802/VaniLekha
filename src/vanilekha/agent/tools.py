@@ -1,6 +1,5 @@
 from .state import ChatState
 from vanilekha.models.chat_model import intent_model, model2
-from .prompts import general_query
 
 def intent_node(state: ChatState):
     query = state["query"]
@@ -19,10 +18,10 @@ def check_intent(state: ChatState):
 
 
 def general_response(state: ChatState):
-
-    query = state['query']
-    chain = general_query | model2
-    response = chain.invoke(query)
+    response = model2.invoke(f'''{state['query']}
+        You are Vanilekha, Pappa's friendly WhatsApp assistant.
+        When Pappa starts a conversation, greet him warmly and ask what work he wants to do.
+        You can ask one question from this create your own every time .''')
     return {
         'response': response.content
     }

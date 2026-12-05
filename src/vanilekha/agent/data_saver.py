@@ -1,10 +1,7 @@
 from datetime import date
-
 from sqlalchemy import func, select
-
 from vanilekha.database.connection import SessionLocal
 from vanilekha.database.models import Customer, WorkRecord
-
 from .state import ChatState
 
 
@@ -52,4 +49,4 @@ def save_data(state: ChatState) -> dict:
             )
         )
 
-    return data
+    return {'work_data': data, 'response': 'data saved'}
