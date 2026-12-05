@@ -49,6 +49,17 @@ def _text(value: object) -> str:
 def _money(value: Decimal) -> str:
     return f"₹{value:,.2f}"
 
+WORK_TYPE_LABELS = {
+    "cultivator": "कल्टिव्हेटर",
+    "rotavator": "रोटाव्हेटर",
+    "khudwa-cutter": "खुडवा कटर",
+    "khudwa_cutter": "खुडवा कटर",
+}
+
+
+def _work_type_label(value: str) -> str:
+    normalized = value.strip().casefold()
+    return WORK_TYPE_LABELS.get(normalized, value)
 
 def _build_invoice_html(
     customer: Mapping[str, object],
@@ -70,68 +81,122 @@ def _build_invoice_html(
             if amount_value is None
             else _decimal(amount_value, "amount")
         )
+        rate_value = record.get("rate")
+        rate = (
+            None
+            if rate_value is None
+            else _decimal(rate_value, "rate")
+        )
         item = {
             "date": _work_date(record.get("work_date")),
             "area": area,
             "amount": amount,
+            "rate": rate,
         }
         grouped_records.setdefault(work_type, []).append(item)
         total_area += area
 
-    detail_rows: list[str] = []
-    summary_rows: list[str] = []
-    row_number = 0
-    total_amount = Decimal("0")
-    complete_amounts = True
+        detail_rows: list[str] = []
+        summary_rows: list[str] = []
 
-    for work_type, records in grouped_records.items():
-        for index, record in enumerate(records):
-            area = record["area"]
-            work_day = record["date"]
-            assert isinstance(area, Decimal)
-            assert isinstance(work_day, date)
-            row_class = "row-even" if row_number % 2 == 0 else "row-odd"
-            work_cell = (
-                f'<th class="work-type" scope="rowgroup" '
-                f'rowspan="{len(records)}">{_text(work_type)}</th>'
-                if index == 0
-                else ""
+        row_number = 0
+        total_amount = Decimal("0")
+        complete_amounts = True
+
+        for work_type, records in grouped_records.items():
+
+            marathi_work_type = _work_type_label(work_type)
+
+            # ----------------------------------
+            # Detailed Work Table
+            # ----------------------------------
+
+            for index, record in enumerate(records):
+
+                area = record["area"]
+                work_day = record["date"]
+
+                assert isinstance(area, Decimal)
+                assert isinstance(work_day, date)
+
+                row_class = (
+                    "row-even" if row_number % 2 == 0 else "row-odd"
+                )
+
+                work_cell = (
+                    f'<th class="work-type" scope="rowgroup" '
+                    f'rowspan="{len(records)}">'
+                    f'{_text(marathi_work_type)}</th>'
+                    if index == 0 else ""
+                )
+
+                detail_rows.append(
+                    f'<tr class="{row_class}">'
+                    f'{work_cell}'
+                    f'<td>{work_day:%d-%m-%Y}</td>'
+                    f'<td class="numeric">{area:.2f}</td>'
+                    f'</tr>'
+                )
+
+                row_number += 1
+
+            category_area = sum(
+                (record["area"] for record in records),
+                Decimal("0"),
             )
-            detail_rows.append(
-                f'<tr class="{row_class}">{work_cell}'
-                f"<td>{work_day:%d-%m-%Y}</td>"
-                f'<td class="numeric">{area:.2f}</td></tr>'
+
+            category_amount = Decimal("0")
+            category_complete = True
+
+            for record in records:
+
+                area = record["area"]
+                amount = record["amount"]
+                rate = record["rate"]
+
+                if amount is None and rate is not None:
+                    amount = rate * area
+
+                if amount is None:
+                    category_complete = False
+                    break
+
+                category_amount += amount
+
+            if category_complete and category_area > 0:
+
+                category_rate = category_amount / category_area
+
+                total_amount += category_amount
+
+                rate_cell = f"{category_rate:,.2f}"
+                amount_cell = _money(category_amount)
+
+            else:
+                complete_amounts = False
+                rate_cell = "-"
+                amount_cell = "-"
+
+            summary_class = (
+                "row-even"
+                if len(summary_rows) % 2 == 0
+                else "row-odd"
             )
-            row_number += 1
 
-        category_area = sum(
-            (record["area"] for record in records),
-            Decimal("0"),
-        )
-        category_amounts = [
-            record["amount"] for record in records
-            if isinstance(record["amount"], Decimal)
-        ]
-        if len(category_amounts) == len(records):
-            category_amount = sum(category_amounts, Decimal("0"))
-            total_amount += category_amount
-            amount_cell = _money(category_amount)
-        else:
-            complete_amounts = False
-            amount_cell = "-"
+            summary_rows.append(
+                f'<tr class="{summary_class}">'
+                f'<td>{_text(marathi_work_type)}</td>'
+                f'<td class="numeric">{category_area:.2f}</td>'
+                f'<td class="numeric">{rate_cell}</td>'
+                f'<td class="numeric">{amount_cell}</td>'
+                f'</tr>'
+            )
 
-        summary_class = (
-            "row-even" if len(summary_rows) % 2 == 0 else "row-odd"
+        bill_total_cell = (
+            _money(total_amount)
+            if complete_amounts
+            else "-"
         )
-        summary_rows.append(
-            f'<tr class="{summary_class}">'
-            f"<td>{_text(work_type)}</td>"
-            f'<td class="numeric">{category_area:.2f}</td>'
-            '<td class="numeric">-</td>'
-            f'<td class="numeric">{amount_cell}</td></tr>'
-        )
-
-    bill_total_cell = _money(total_amount) if complete_amounts else "-"
     customer_name = _text(customer.get("name"))
     village = _text(customer.get("village"))
     phone = _text(customer.get("phone"))
@@ -188,7 +253,7 @@ def _build_invoice_html(
     .bill-date {{ padding-top: 2mm; text-align: right; white-space: nowrap; }}
     .bill-date-label {{ color: #E4E8D7; font-size: 9pt; }}
     .bill-date-value {{ margin-top: 1mm; font-size: 11pt; font-weight: 700; }}
-    .section {{ margin: 0 0 6mm; }}
+    .section {{ margin-bottom: 6mm; }}
     .section-title {{
       margin: 0 0 2.5mm;
       color: #52623C;
@@ -223,49 +288,113 @@ def _build_invoice_html(
     .farmer-detail + .farmer-detail {{ border-left: .25mm solid #D2D9C6; }}
     .detail-label {{ display: block; color: #795334; font-size: 8pt; }}
     .detail-value {{ display: block; margin-top: .5mm; font-weight: 600; }}
+    /* Detailed table can continue onto another page */
+    .work-table {{ break-inside: auto; }}
+
+    /* Keep individual work rows together */
+    .work-table tr {{
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }}
+
+    /* Keep summary independent from detailed table */
+    .summary-table {{ break-inside: auto; }}
+
+    /* Keep category summary rows together */
+    .summary-table tbody tr,
+    .summary-table tfoot tr {{ break-inside: avoid; }}
+
+    /* Repeat headings on additional pages */
+    .work-table thead,
+    .summary-table thead {{ display: table-header-group; }}
+
+    /* Common table styles */
     table {{
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
       font-size: 9.5pt;
     }}
+
     thead {{ display: table-header-group; }}
-    tr {{ break-inside: avoid; }}
-    th, td {{
-      padding: 2.3mm 3mm;
+
+    tr {{
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }}
+
+    th,
+    td {{
+      padding: 2.5mm 3mm;
       border: .25mm solid #D6D9CC;
-      text-align: left;
       vertical-align: middle;
       overflow-wrap: anywhere;
     }}
+
+    /* All column headings */
     thead th {{
+      text-align: center !important;
+      vertical-align: middle;
+      font-size: 9.5pt;
+      font-weight: 700;
       color: #F7F5EC;
       background: #52623C;
-      font-weight: 700;
     }}
-    .work-table th:first-child {{ width: 52%; }}
-    .work-table th:nth-child(2) {{ width: 28%; }}
-    .work-table th:nth-child(3) {{ width: 20%; text-align: right; }}
-    .summary-table th:first-child {{ width: 37%; }}
-    .summary-table th:nth-child(2) {{ width: 19%; }}
-    .summary-table th:nth-child(3) {{ width: 20%; }}
-    .summary-table th:nth-child(4) {{ width: 24%; }}
-    .summary-table thead th {{ background: #795334; }}
-    .work-type {{ width: 52%; color: #294C35; font-weight: 600; }}
-    .row-even td, .row-even th {{ background: #E8EBDD; }}
-    .row-odd td, .row-odd th {{ background: #F7F5EC; }}
+
+    /* Detailed table */
+    .work-table th:first-child,
+    .work-table th:nth-child(2),
+    .work-table th:nth-child(3) {{ text-align: center; }}
+
+    .work-table th:first-child {{ width: 40%; }}
+    .work-table th:nth-child(2) {{ width: 35%; }}
+    .work-table th:nth-child(3) {{ width: 25%; }}
+
+    /* Merged category cells */
+    .work-type {{
+      text-align: center;
+      vertical-align: middle;
+      font-weight: 700;
+      color: #294C35;
+      background: #E4E8D7 !important;
+    }}
+
+    /* Summary table */
+    .summary-table th:first-child {{ width: 34%; }}
+    .summary-table th:nth-child(2) {{ width: 18%; }}
+    .summary-table th:nth-child(3) {{ width: 22%; }}
+    .summary-table th:nth-child(4) {{ width: 26%; }}
+
+    .summary-table thead th {{
+      background: #795334;
+      text-align: center !important;
+    }}
+
+    /* Numeric columns */
     .numeric {{ text-align: right; white-space: nowrap; }}
+
+    /* Alternating rows */
+    .row-even td,
+    .row-even th {{ background: #E8EBDD; }}
+
+    .row-odd td,
+    .row-odd th {{ background: #F7F5EC; }}
+
+    /* Total acreage row */
     .summary-table tfoot th,
     .summary-table tfoot td {{
       color: #294C35;
       background: #E4E8D7;
       font-weight: 700;
     }}
+
+    /* Total bill amount */
     .invoice-total-grid {{
       display: grid;
-      grid-template-columns: 37% 19% 20% 24%;
+      grid-template-columns: 34% 18% 22% 26%;
       margin-top: 2mm;
     }}
+
     .invoice-total {{
       grid-column: 4;
       padding: 2.5mm 3mm;
