@@ -5,9 +5,17 @@ from html import escape
 from pathlib import Path
 from string import Template
 import re
-
 from .state import ChatState
 
+WORK_TYPE_LABELS = {
+    "rotavator": "रोटाव्हेटर",
+    "cultivator": "कल्टिव्हेटर",
+    "plough": "नांगरणी",
+    "seeder": "पेरणी यंत्र",
+    "nagarti": "नांगरटी",
+    "khudwa-cutter": "खुडवा कटर",
+    "khudwa_cutter": "खुडवा कटर",
+}
 
 def _mapping(value: object, field_name: str) -> Mapping[str, object]:
     if not isinstance(value, Mapping):
@@ -47,18 +55,16 @@ def _text(value: object) -> str:
     return escape(str(value))
 
 
+def _capitalize_first(value: object) -> object:
+    if isinstance(value, str) and value:
+        return value[0].upper() + value[1:]
+    return value
+
+
 def _money(value: Decimal) -> str:
     return f"₹{value:,.2f}"
 
 _TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
-
-
-WORK_TYPE_LABELS = {
-    "cultivator": "कल्टिव्हेटर",
-    "rotavator": "रोटाव्हेटर",
-    "khudwa-cutter": "खुडवा कटर",
-    "khudwa_cutter": "खुडवा कटर",
-}
 
 
 def _work_type_label(value: str) -> str:
@@ -202,8 +208,8 @@ def _build_invoice_html(
         else "-"
     )
 
-    customer_name = _text(customer.get("name"))
-    village = _text(customer.get("village"))
+    customer_name = _text(_capitalize_first(customer.get("name")))
+    village = _text(_capitalize_first(customer.get("village")))
     phone = _text(customer.get("phone"))
     bill_date_text = bill_date.strftime("%d-%m-%Y")
 

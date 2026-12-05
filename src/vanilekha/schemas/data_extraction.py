@@ -26,7 +26,7 @@ class dataExtraction(BaseModel):
         "plough",
         "seeder",
         "nagarti",
-        "khudwa-cutter"
+        "khudwa_cutter"
     ]] = Field(
         default=None,
         description="Type of agricultural tractor implement used"
