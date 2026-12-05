@@ -258,6 +258,11 @@ def pdf_genration(state: ChatState) -> dict[str, str]:
         str(customer.get("name") or "farmer"),
     ).strip("_") or "farmer"
     output_directory = Path.cwd() / "invoices"
+    if output_directory.exists() and not output_directory.is_dir():
+        raise NotADirectoryError(
+            f"Invoice output path {output_directory} exists but is not a directory. "
+            "Rename or remove the conflicting file before generating invoices."
+        )
     try:
         from weasyprint import HTML
     except (ImportError, OSError) as error:

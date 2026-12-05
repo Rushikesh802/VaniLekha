@@ -202,7 +202,8 @@ uv run uvicorn vanilekha.main:app --host 0.0.0.0 --port 8000
 Docker runs the API on Linux and installs the native libraries WeasyPrint needs,
 so MSYS2 is not required inside the container. Docker Compose passes settings
 from the root `.env` file and stores generated PDFs in the local `invoices/`
-directory.
+directory. Keep `invoices/` as a directory; if a file with that name already
+exists, rename or remove it before starting the API.
 
 After creating `.env` with the required settings, build and start the API:
 
