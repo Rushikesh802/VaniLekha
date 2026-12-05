@@ -40,6 +40,13 @@ async def process_message(message: str, request: Request):
                 config=config
             )
 
+        elif interrupt_data['type'] == 'invoice_confirmation':
+
+            return await chatbot.ainvoke(
+                Command(resume={'action': message}),
+                config=config
+            )
+
     return await chatbot.ainvoke(
         {"query": message},
         config=config
