@@ -1,0 +1,395 @@
+/* =========================================================
+   VaniLekha — Premium Farmer Invoice
+   Palette (unchanged):
+     #294C35 forest   #52623C olive   #795334 soil
+     #F7F5EC cream    #E4E8D7 sage    #E8EBDD / #DCE4D1 tints
+     #D2D9C6 / #CFD6C1 / #D6D9CC hairlines
+   ========================================================= */
+
+/* ---------- Fonts (bundled in templates/fonts, falls back to system) ---------- */
+@font-face { font-family: "VL"; font-weight: 400; src: url("fonts/Mukta-Regular.ttf"), local("Nirmala UI"); }
+@font-face { font-family: "VL"; font-weight: 500; src: url("fonts/Mukta-Medium.ttf"), local("Nirmala UI"); }
+@font-face { font-family: "VL"; font-weight: 600; src: url("fonts/Mukta-SemiBold.ttf"), local("Nirmala UI Semibold"), local("Nirmala UI"); }
+@font-face { font-family: "VL"; font-weight: 700; src: url("fonts/Mukta-Bold.ttf"), local("Nirmala UI Bold"), local("Nirmala UI"); }
+@font-face { font-family: "VL"; font-weight: 800; src: url("fonts/Mukta-ExtraBold.ttf"), local("Nirmala UI Bold"), local("Nirmala UI"); }
+
+/* ---------- Page ---------- */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 24mm;
+  background: #F7F5EC;                 /* cream on the whole sheet, not only body */
+  @bottom-center { content: element(footer); vertical-align: top; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: #294C35;
+  font-family: "VL", "Nirmala UI", "Mangal", "Noto Sans Devanagari", sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.invoice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: -14mm -14mm 0;
+  padding: 8mm 14mm 6.5mm;
+  color: #F7F5EC;
+  background: #294C35;
+}
+
+.brand-line { display: flex; align-items: center; gap: 3mm; }
+
+.sprout-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 11mm;
+  height: 11mm;
+  border: .35mm solid #E4E8D7;
+  border-radius: 50%;
+  background: #52623C;
+}
+.sprout { width: 6.5mm; height: 6.5mm; }
+
+.brand-name {
+  font-size: 17pt;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .4pt;
+}
+.brand-subtitle {
+  margin-top: 1.2mm;
+  color: #E4E8D7;
+  font-size: 6.5pt;
+  font-weight: 600;
+  letter-spacing: 1.6pt;
+  white-space: nowrap;
+}
+
+.invoice-title {
+  margin: 4mm 0 0;
+  font-size: 20pt;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.invoice-subtitle {
+  margin-top: 1mm;
+  color: #E4E8D7;
+  font-size: 10.5pt;
+  font-weight: 500;
+}
+
+/* Date card on the right */
+.bill-meta {
+  min-width: 44mm;
+  border: .35mm solid #52623C;
+  border-radius: 2.5mm;
+  background: #F7F5EC;
+  color: #294C35;
+  overflow: hidden;
+}
+.bill-meta-tag {
+  padding: 1.2mm 4mm;
+  background: #795334;
+  color: #F7F5EC;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 1.2pt;
+  text-align: center;
+}
+.bill-meta-row { padding: 2.5mm 4mm 3mm; text-align: center; }
+.bill-date-label { display: block; color: #795334; font-size: 8pt; font-weight: 500; }
+.bill-date-value {
+  display: block;
+  margin-top: .5mm;
+  font-size: 13pt;
+  font-weight: 700;
+  letter-spacing: .3pt;
+  white-space: nowrap;
+}
+
+/* Soil-coloured accent rule under the header */
+.header-rule {
+  height: 1.2mm;
+  margin: 0 -14mm 5.5mm;
+  background: #795334;
+  border-bottom: .6mm solid #E4E8D7;
+}
+
+/* =========================================================
+   SECTIONS
+   ========================================================= */
+.section { margin-bottom: 4.5mm; }
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  margin: 0 0 2.5mm;
+  padding-bottom: 1.5mm;
+  border-bottom: .35mm solid #D2D9C6;
+  color: #294C35;
+  font-size: 12.5pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+.section-no {
+  display: inline-block;
+  min-width: 7.5mm;
+  padding: .3mm 1.6mm;
+  border-radius: 1.5mm;
+  background: #52623C;
+  color: #F7F5EC;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: .5pt;
+  text-align: center;
+}
+
+/* =========================================================
+   FARMER CARD
+   ========================================================= */
+.farmer-card {
+  overflow: hidden;
+  border: .35mm solid #D2D9C6;
+  border-left: 2mm solid #294C35;
+  border-radius: 3mm;
+  background: #F7F5EC;
+  break-inside: avoid;
+  display: flex;
+  align-items: stretch;
+}
+.farmer-name {
+  width: 46%;
+  padding: 3mm 5mm;
+  background: #E4E8D7;
+}
+.farmer-name-label,
+.detail-label {
+  display: block;
+  color: #795334;
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: .4pt;
+}
+.farmer-name-value {
+  display: block;
+  margin-top: .3mm;
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.farmer-details {
+  display: flex;
+  flex: 1;
+  border-left: .25mm solid #CFD6C1;
+}
+.farmer-detail { width: 50%; padding: 3mm 5mm; display: flex; flex-direction: column; justify-content: center; }
+.farmer-detail + .farmer-detail { border-left: .25mm dashed #CFD6C1; }
+.detail-value {
+  display: block;
+  margin-top: .4mm;
+  font-size: 11pt;
+  font-weight: 600;
+}
+
+/* =========================================================
+   TABLES (shared)
+   ========================================================= */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  border: .35mm solid #D2D9C6;
+  border-radius: 2.5mm;
+  overflow: hidden;
+  font-size: 9.8pt;
+}
+thead { display: table-header-group; }   /* repeat on new pages */
+tfoot { display: table-footer-group; }
+tr    { break-inside: avoid; page-break-inside: avoid; }
+
+th, td {
+  padding: 1.5mm 3.5mm;
+  border: 0;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  padding-top: 2.3mm;
+  padding-bottom: 2.3mm;
+  color: #F7F5EC;
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: .3pt;
+  text-align: left;
+}
+thead th + th { border-left: .25mm solid #E4E8D7; }
+
+/* Row hairlines between body rows */
+tbody tr + tr > * { border-top: .25mm solid #D6D9CC; }
+
+/* Zebra rows */
+.row-even td, .row-even th { background: #F7F5EC; }
+.row-odd  td, .row-odd  th { background: #E8EBDD; }
+
+/* Numeric columns: right aligned header + value */
+.numeric,
+thead th.numeric {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* ---------- Detailed work table ---------- */
+.work-table { break-inside: auto; }
+.work-table thead th { background: #52623C; }
+.work-table th:nth-child(1) { width: 38%; }
+.work-table th:nth-child(2) { width: 37%; }
+.work-table th:nth-child(3) { width: 25%; }
+
+.work-table tbody td { border-left: .25mm solid #D6D9CC; }
+
+/* Merged category cell */
+.work-type {
+  text-align: left;
+  vertical-align: middle;
+  padding-left: 4.5mm !important;
+  border-left: 1.2mm solid #795334 !important;
+  color: #294C35;
+  font-size: 10.5pt;
+  font-weight: 700;
+  background: #E4E8D7 !important;
+}
+
+/* ---------- Summary table ---------- */
+.summary-table { break-inside: auto; }
+.summary-table thead th { background: #795334; }
+.summary-table th:nth-child(1) { width: 34%; }
+.summary-table th:nth-child(2) { width: 18%; }
+.summary-table th:nth-child(3) { width: 22%; }
+.summary-table th:nth-child(4) { width: 26%; }
+
+.summary-table tbody td + td { border-left: .25mm solid #D6D9CC; }
+.summary-table tbody td:first-child { font-weight: 700; }
+.summary-table tbody td:last-child  { color: #294C35; font-weight: 700; }
+
+.summary-table tfoot th,
+.summary-table tfoot td {
+  border-top: .5mm solid #52623C;
+  color: #294C35;
+  background: #E4E8D7;
+  font-weight: 700;
+  text-align: left;
+}
+.summary-table tfoot td.numeric { text-align: right; }
+
+/* =========================================================
+   GRAND TOTAL
+   ========================================================= */
+.summary-section { break-inside: auto; }
+
+.grand-total {
+  display: table;               /* table layout: WeasyPrint honours break-inside here */
+  width: 100%;
+  margin-top: 3mm;
+  padding: 3mm 5mm;
+  border: .35mm solid #294C35;
+  border-radius: 3mm;
+  background: #294C35;
+  color: #F7F5EC;
+  break-inside: avoid;
+}
+.grand-total-left,
+.grand-total-value-wrap { display: table-cell; vertical-align: middle; }
+.grand-total-value-wrap { text-align: right; }
+.grand-total-label {
+  display: block;
+  font-size: 12pt;
+  font-weight: 700;
+}
+.grand-total-note {
+  display: block;
+  margin-top: .5mm;
+  color: #E4E8D7;
+  font-size: 8pt;
+  font-weight: 500;
+}
+.grand-total-value {
+  display: inline-block;
+  padding: 1.5mm 5mm;
+  border-radius: 2mm;
+  background: #F7F5EC;
+  color: #294C35;
+  font-size: 19pt;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   SIGNATURES
+   ========================================================= */
+.sign-block {
+  display: table;
+  width: 100%;
+  margin-top: 9mm;
+  break-inside: avoid;
+}
+.sign-box {
+  display: table-cell;
+  width: 50%;
+  padding: 0 0 0 0;
+  color: #52623C;
+  font-size: 9pt;
+  font-weight: 600;
+  text-align: center;
+}
+.sign-box > * { display: block; width: 60mm; text-align: center; }
+.sign-box:last-child > * { margin-left: auto; }
+.sign-line {
+  width: 60mm;
+  height: 0;
+  margin-bottom: 1.5mm;
+  border-top: .35mm solid #52623C;
+}
+
+/* =========================================================
+   FOOTER (running element, every page)
+   ========================================================= */
+.page-footer {
+  position: running(footer);
+  width: 182mm;               /* A4 width - side margins */
+  padding-top: 3mm;
+}
+.footer-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 1mm 2mm;
+  color: #52623C;
+  font-size: 8pt;
+  font-weight: 600;
+}
+.footer-thanks { color: #795334; font-weight: 700; }
+.page-no::after { content: counter(page) " / " counter(pages); }
+.footer-strip {
+  padding: 2.2mm 5mm;
+  border-radius: 2mm;
+  color: #F7F5EC;
+  background: #294C35;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 1.4pt;
+  text-align: center;
+}
