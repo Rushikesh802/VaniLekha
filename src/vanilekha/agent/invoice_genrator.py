@@ -55,6 +55,12 @@ def _text(value: object) -> str:
     return escape(str(value))
 
 
+def _capitalize_words(value: object) -> object:
+    if isinstance(value, str):
+        return re.sub(r"\b\w", lambda match: match.group().upper(), value)
+    return value
+
+
 def _capitalize_first(value: object) -> object:
     if isinstance(value, str) and value:
         return value[0].upper() + value[1:]
@@ -208,7 +214,7 @@ def _build_invoice_html(
         else "-"
     )
 
-    customer_name = _text(_capitalize_first(customer.get("name")))
+    customer_name = _text(_capitalize_words(customer.get("name")))
     village = _text(_capitalize_first(customer.get("village")))
     phone = _text(customer.get("phone"))
     bill_date_text = bill_date.strftime("%d-%m-%Y")
