@@ -11,6 +11,7 @@ from vanilekha.core.config import Settings
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = Settings()
+    app.state.settings = settings
     create_tables()
 
     async with AsyncPostgresSaver.from_conn_string(
