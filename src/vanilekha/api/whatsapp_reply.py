@@ -5,15 +5,10 @@ from dotenv import load_dotenv
 import os
 from vanilekha.services.chat_service import process_message
 from fastapi import APIRouter, Request
+from vanilekha.services.chat_service import process_message
 load_dotenv()
 
 router = APIRouter()
-
-
-async def call_agent(request: Request, query: str):
-    response = await process_message(message=query, request=request)
-    return response
-
 
 
 api_key = os.environ["TWILIO_API_KEY"]
@@ -33,12 +28,11 @@ async def reply_whatsapp(request: Request):
 
         body = form.get("Body", "")
 
-        
-        
+        chatbot_reply = await process_message(message=body, request=request)
+
 
         resp = MessagingResponse()
-        resp.message(
-            f"Namaskar! VaniLekha received your message: {body}"
+        resp.message(chatbot_reply
         )
 
         print("Webhook processed successfully")
