@@ -30,10 +30,11 @@ async def reply_whatsapp(request: Request):
 
         chatbot_reply = await process_message(message=body, request=request)
 
+        respose = chatbot_reply['response'][1]['text']
+
 
         resp = MessagingResponse()
-        resp.message(chatbot_reply
-        )
+        resp.message(respose)
 
         print("Webhook processed successfully")
 
