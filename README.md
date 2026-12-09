@@ -158,6 +158,11 @@ Copy `.env.example` to `.env` in the repository root and fill in the values:
 GROQ_API_KEY=replace_with_groq_api_key
 COHERE_API_KEY=replace_with_cohere_api_key
 DATABASE_URL=replace_with_supabase_postgres_connection_string
+TWILIO_API_KEY=replace_with_twilio_api_key
+TWILIO_API_SECRET=replace_with_twilio_api_secret
+TWILIO_ACCOUNT_SID=replace_with_twilio_account_sid
+TWILIO_WORK_CONFIRMATION_SID=replace_with_work_confirmation_content_sid
+TWILIO_INVOICE_CONFIRMATION_SID=replace_with_invoice_confirmation_content_sid
 ```
 
 Get `DATABASE_URL` from your Supabase project's **Connect** dialog. Use the PostgreSQL connection string (not the Supabase API URL or publishable key), and keep any SSL options provided in the URI. The connection string is loaded when the application starts; the database must be reachable and allow the app to create the customer, work-record, and LangGraph checkpoint tables. Confirmed work records are saved to the Supabase PostgreSQL database configured by `DATABASE_URL`.
@@ -180,6 +185,11 @@ Open the interactive documentation at:
 | `GROQ_API_KEY` | Yes | Authenticates the Groq chat model |
 | `COHERE_API_KEY` | Yes | Authenticates the Cohere structured-output models |
 | `DATABASE_URL` | Yes | Supabase PostgreSQL connection string used for LangGraph checkpoints |
+| `TWILIO_API_KEY` | Yes | Authenticates the Twilio REST client |
+| `TWILIO_API_SECRET` | Yes | Secret for the Twilio API key |
+| `TWILIO_ACCOUNT_SID` | Yes | Twilio account associated with the API key |
+| `TWILIO_WORK_CONFIRMATION_SID` | Yes | Twilio Content Template SID for confirming farm-work records |
+| `TWILIO_INVOICE_CONFIRMATION_SID` | Yes | Twilio Content Template SID for confirming invoice creation |
 
 Do not commit `.env` or API credentials to source control.
 
