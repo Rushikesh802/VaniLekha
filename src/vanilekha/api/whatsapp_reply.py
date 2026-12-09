@@ -235,19 +235,26 @@ async def reply_whatsapp(request: Request):
                 )
 
             elif interrupt_type == "invoice_confirmation":
+
+                customer = interrupt["customer"]
+
                 await send_interactive_message(
                     to=recipient,
                     sender=sender,
                     content_sid=os.environ[
                         "TWILIO_INVOICE_CONFIRMATION_SID"
-                    ]
+                    ],
+                    variables={
+                        "1": str(customer["name"]),
+                        "2": str(customer["village"]),
+                        "3": str(interrupt["total_records"]),
+                    }
                 )
 
                 return Response(
                     content=str(MessagingResponse()),
                     media_type="application/xml"
                 )
-
         response_text = _response_text(agent_response)
 
         resp = MessagingResponse()
