@@ -14,11 +14,12 @@ class ChatState(MessagesState):
     missing_fields: list[str]
     validation_status: str
     validation_error: Optional[str]
-    confirmation_status: Literal["edit", "approved", "rejected"]
+    confirmation_status: Literal["edit", "approved", "rejected"] | None
 
     # Invoice workflow
     farmer_work_data: dict[str, object] | None
-    customer_status: bool | Literal['ambigous'] | None
+    customer_status: Literal["found", "not_found", "ambiguous"] | None
+    invoice_confirmed: bool | None
 
 
 def get_work_data(state: ChatState) -> dataExtraction | None:

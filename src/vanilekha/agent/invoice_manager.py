@@ -108,7 +108,30 @@ def confirm_invoice(state: ChatState) -> Command:
 
     invoice_data = state["farmer_work_data"]
 
+    if invoice_data["customer_status"] != "found":
+        return Command(
+            update={
+                "response": str(
+                    invoice_data.get(
+                        "message",
+                        "I couldn't find a unique customer for that invoice.",
+                    )
+                )
+            },
+            goto=END,
+        )
+
     farmer = invoice_data["customers"][0]
+    if not farmer["work_records"]:
+        return Command(
+            update={
+                "response": (
+                    f"No work records found for {farmer['name']} "
+                    f"in {farmer['village']}."
+                )
+            },
+            goto=END,
+        )
 
     confirmation = interrupt({
         "type": "invoice_confirmation",

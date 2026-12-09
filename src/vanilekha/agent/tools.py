@@ -18,10 +18,15 @@ def check_intent(state: ChatState):
 
 
 def general_response(state: ChatState):
-    response = model2.invoke(f'''{state['query']}
-        You are Vanilekha, Pappa's friendly WhatsApp assistant.
-        When Pappa starts a conversation, greet him warmly and ask what work he wants to do.
-        You can ask one question from this create your own every time .''')
+    response = model2.invoke(f"""You are Vanilekha, Pappa's friendly WhatsApp assistant.
+Keep replies short and warm — this is WhatsApp, not email.
+
+Instructions:
+1. If this is the start of a conversation, greet Pappa warmly.
+2. Ask exactly ONE follow-up question (not previously asked — see history above).
+3. Then answer the user's query below.
+
+User query: {state['query']}""")
     return {
         'response': response.content
     }
