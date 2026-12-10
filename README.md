@@ -170,7 +170,7 @@ TWILIO_INVOICE_CONFIRMATION_SID=replace_with_invoice_confirmation_content_sid
 
 Get `DATABASE_URL` from your Supabase project's **Connect** dialog. Use the PostgreSQL connection string (not the Supabase API URL or publishable key), and keep any SSL options provided in the URI. The connection string is loaded when the application starts; the database must be reachable and allow the app to create the customer, work-record, and LangGraph checkpoint tables. Confirmed work records are saved to the Supabase PostgreSQL database configured by `DATABASE_URL`.
 
-In Supabase Storage, create a **private** bucket named `invoices`. Set `SUPABASE_URL` to the project's API URL and `SUPABASE_SECRET_KEY` to its server-side secret key. The app uploads approved invoices to this bucket and gives Twilio a signed URL that expires after one hour. Never expose the secret key to clients or commit it to source control. Set `TWILIO_WHATSAPP_NUMBER` to the business's WhatsApp-enabled Twilio number (for example, `whatsapp:+14155238886`). Approved invoices are sent to the WhatsApp number that requested the invoice.
+In Supabase Storage, create a **private** bucket named `invoices`. Set `SUPABASE_URL` to the project's API URL and `SUPABASE_SECRET_KEY` to its server-side secret key. Approved invoices are generated in memory and uploaded directly to this bucket; no local PDF copy is written. Twilio receives a signed URL that expires after one hour. Never expose the secret key to clients or commit it to source control. Set `TWILIO_WHATSAPP_NUMBER` to the business's WhatsApp-enabled Twilio number (for example, `whatsapp:+14155238886`). Approved invoices are sent to the WhatsApp number that requested the invoice.
 
 Twilio sends the invoice as a WhatsApp media message after approval. For WhatsApp's 24-hour customer-service window, the recipient should have messaged the business within the previous 24 hours; otherwise, configure and use an approved WhatsApp template for invoice delivery.
 
@@ -221,9 +221,8 @@ uv run uvicorn vanilekha.main:app --host 0.0.0.0 --port 8000
 
 Docker runs the API on Linux and installs the native libraries WeasyPrint needs,
 so MSYS2 is not required inside the container. Docker Compose passes settings
-from the root `.env` file and stores generated PDFs in the local `invoices/`
-directory. Keep `invoices/` as a directory; if a file with that name already
-exists, rename or remove it before starting the API.
+from the root `.env` file. Generated PDFs are uploaded directly to Supabase
+Storage without being written to a local directory.
 
 After creating `.env` with the required settings, build and start the API:
 

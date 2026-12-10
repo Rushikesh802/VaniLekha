@@ -99,7 +99,6 @@ async def process_message(
             "farmer_work_data": None,
             "customer_status": None,
             "invoice_confirmed": None,
-            "invoice_pdf_path": None,
         },
         config=thread_config
     )

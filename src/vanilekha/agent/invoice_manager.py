@@ -6,7 +6,6 @@ from vanilekha.database.models import Customer
 from vanilekha.models.chat_model import find_customer_model
 from vanilekha.schemas.find_customer import FindCustomer
 from langgraph.types import Command, interrupt
-from .invoice_genrator import pdf_genration
 from typing import Literal
 
 
@@ -150,7 +149,7 @@ def confirm_invoice(state: ChatState) -> Command:
     if action == "approve":
         return Command(
             update={"invoice_confirmed": True},
-            goto="pdf_genration"
+            goto=END
         )
 
     return Command(

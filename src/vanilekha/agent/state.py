@@ -20,7 +20,6 @@ class ChatState(MessagesState):
     farmer_work_data: dict[str, object] | None
     customer_status: Literal["found", "not_found", "ambiguous"] | None
     invoice_confirmed: bool | None
-    invoice_pdf_path: str | None
 
 
 def get_work_data(state: ChatState) -> dataExtraction | None:

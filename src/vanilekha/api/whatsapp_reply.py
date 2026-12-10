@@ -7,7 +7,7 @@ import json
 import os
 from vanilekha.services.chat_service import process_message
 from vanilekha.services.invoice_delivery import (
-    upload_invoice_and_get_signed_url,
+    generate_and_upload_invoice,
 )
 from vanilekha.agent.invoice_genrator import WORK_TYPE_LABELS
 import time
@@ -260,12 +260,6 @@ async def reply_whatsapp(request: Request):
                     media_type="application/xml"
                 )
         if agent_response.get("invoice_confirmed") is True:
-            pdf_path = agent_response.get("invoice_pdf_path")
-            if not isinstance(pdf_path, str) or not pdf_path:
-                raise ValueError(
-                    "Confirmed invoice response is missing its generated PDF path."
-                )
-
             invoice_data = agent_response.get("farmer_work_data")
             customers = (
                 invoice_data.get("customers")
@@ -299,9 +293,13 @@ async def reply_whatsapp(request: Request):
                     "to send invoice PDFs."
                 )
 
+            if not isinstance(invoice_data, Mapping):
+                raise ValueError(
+                    "Confirmed invoice response is missing its customer data."
+                )
             signed_url = await asyncio.to_thread(
-                upload_invoice_and_get_signed_url,
-                pdf_path,
+                generate_and_upload_invoice,
+                invoice_data,
                 settings.supabase_url,
                 settings.supabase_secret_key.get_secret_value(),
             )

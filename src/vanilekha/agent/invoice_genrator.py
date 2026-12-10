@@ -5,7 +5,6 @@ from html import escape
 from pathlib import Path
 from string import Template
 import re
-from .state import ChatState
 
 WORK_TYPE_LABELS = {
     "rotavator": "रोटाव्हेटर",
@@ -242,8 +241,9 @@ def _build_invoice_html(
     )
 
 
-def pdf_genration(state: ChatState) -> dict[str, str]:
-    invoice_data = _mapping(state.get("farmer_work_data"), "customer details")
+def generate_invoice_pdf(
+    invoice_data: Mapping[str, object],
+) -> tuple[bytes, str]:
     if invoice_data.get("customer_status") != "found":
         raise ValueError("A confirmed farmer record is required to create an invoice.")
 
@@ -273,12 +273,6 @@ def pdf_genration(state: ChatState) -> dict[str, str]:
         "_",
         str(customer.get("name") or "farmer"),
     ).strip("_") or "farmer"
-    output_directory = Path.cwd() / "invoices"
-    if output_directory.exists() and not output_directory.is_dir():
-        raise NotADirectoryError(
-            f"Invoice output path {output_directory} exists but is not a directory. "
-            "Rename or remove the conflicting file before generating invoices."
-        )
     try:
         from weasyprint import HTML
     except (ImportError, OSError) as error:
@@ -286,13 +280,11 @@ def pdf_genration(state: ChatState) -> dict[str, str]:
             "WeasyPrint's GTK/Pango native libraries are required to create PDFs."
         ) from error
 
-    output_directory.mkdir(parents=True, exist_ok=True)
-    output_path = output_directory / (
+    filename = (
         f"{safe_name}_{generated_at.strftime('%Y%m%d_%H%M%S_%f')}.pdf"
     )
-
-    HTML(string=invoice_html, base_url=str(_TEMPLATE_DIR)).write_pdf(output_path)
-    return {
-        "response": "Invoice PDF created.",
-        "invoice_pdf_path": str(output_path.resolve()),
-    }
+    pdf_bytes = HTML(
+        string=invoice_html,
+        base_url=str(_TEMPLATE_DIR),
+    ).write_pdf()
+    return pdf_bytes, filename
