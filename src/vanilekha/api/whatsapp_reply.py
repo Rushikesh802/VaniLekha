@@ -1,336 +1,190 @@
-from twilio.twiml.messaging_response import MessagingResponse
-from fastapi import APIRouter, Response, Request
-from twilio.rest import Client
-from dotenv import load_dotenv
 import asyncio
 import json
-import os
-from vanilekha.services.chat_service import process_message
-from vanilekha.services.invoice_delivery import (
-    generate_and_upload_invoice,
-)
-from vanilekha.agent.invoice_genrator import WORK_TYPE_LABELS
-import time
 import logging
+import os
+import time
 from collections.abc import Mapping
+
+from dotenv import load_dotenv
+from fastapi import APIRouter, BackgroundTasks, Request, Response
+from twilio.rest import Client
+from twilio.twiml.messaging_response import MessagingResponse
+
+from vanilekha.agent.invoice_genrator import WORK_TYPE_LABELS
+from vanilekha.services.chat_service import process_message
+from vanilekha.services.invoice_delivery import generate_and_upload_invoice
 
 load_dotenv()
 
 router = APIRouter()
-
-
-api_key = os.environ["TWILIO_API_KEY"]
-api_secret = os.environ["TWILIO_API_SECRET"]
-account_sid = os.environ["TWILIO_ACCOUNT_SID"]
-client = Client(api_key, api_secret, account_sid)
-
-
 logger = logging.getLogger(__name__)
+client = Client(
+    os.environ["TWILIO_API_KEY"],
+    os.environ["TWILIO_API_SECRET"],
+    os.environ["TWILIO_ACCOUNT_SID"],
+)
+
+FIELD_LABELS = {
+    "farmer_name": "farmer name",
+    "work_type": "work type",
+    "area": "area in acres",
+    "village": "village",
+}
 
 
-async def send_interactive_message(
-    to: str,
-    sender: str,
-    content_sid: str,
-    variables: dict | None = None,
-):
-    kwargs = {
-        "from_": sender,
-        "to": to,
-        "content_sid": content_sid,
-    }
+async def send(to: str, sender: str, **message):
+    await asyncio.to_thread(client.messages.create, to=to, from_=sender, **message)
 
-    if variables:
-        kwargs["content_variables"] = json.dumps(
-            variables,
-            ensure_ascii=False
-        )
 
-    return await asyncio.to_thread(
-        client.messages.create,
-        **kwargs
+async def send_template(to: str, sender: str, sid_env: str, *values):
+    variables = {str(i): str(value) for i, value in enumerate(values, 1)}
+    await send(
+        to,
+        sender,
+        content_sid=os.environ[sid_env],
+        content_variables=json.dumps(variables, ensure_ascii=False),
     )
 
 
-def get_interrupt(agent_response):
-    interrupts = agent_response.get("__interrupt__")
-
-    if not interrupts:
+def get_interrupt(state: Mapping) -> Mapping | None:
+    item = state.get("__interrupt__")
+    if isinstance(item, (list, tuple)):
+        item = item[0] if item else None
+    if not item:
         return None
-
-    interrupt = (
-        interrupts[0]
-        if isinstance(interrupts, (tuple, list))
-        else interrupts
+    value = (
+        item.get("value", item)
+        if isinstance(item, Mapping)
+        else getattr(item, "value", None)
     )
-
-    if isinstance(interrupt, Mapping):
-        return interrupt.get("value", interrupt)
-    return getattr(interrupt, "value", None)
-
-
-def _text_content(value: object) -> str | None:
     if isinstance(value, str):
-        return value or None
+        return {"message": value}
+    return value if isinstance(value, Mapping) else None
 
+
+def text_of(value: object) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple)):
+        return "\n".join(filter(None, map(text_of, value)))
     if isinstance(value, Mapping):
         text = value.get("text")
-        if isinstance(text, str) and text:
-            return text
-        content = value.get("content")
-        if content is not None:
-            return _text_content(content)
+        return text if isinstance(text, str) and text else text_of(value.get("content"))
+    return text_of(value.content) if hasattr(value, "content") else ""
 
-    if isinstance(value, (tuple, list)):
-        text_parts = [
-            text
-            for item in value
-            if (text := _text_content(item)) is not None
-        ]
-        return "\n".join(text_parts) or None
 
-    content = getattr(value, "content", None)
-    if content is not None and content is not value:
-        return _text_content(content)
+def state_text(state: Mapping) -> str | None:
+    text = text_of(state.get("response"))
+    if text == "data saved":
+        return "Work record saved successfully."
+    if text:
+        return text
+    if state.get("confirmation_status") == "rejected":
+        return "Okay, I won't save this work record."
+    if state.get("invoice_confirmed") is False:
+        return "Okay, I cancelled the invoice request."
     return None
 
 
-def _response_text(agent_response: dict[str, object]) -> str:
-    response = _text_content(agent_response.get("response"))
-    if response:
-        if response == "data saved":
-            return "Work record saved successfully."
-        return response
+async def send_invoice(request: Request, state: Mapping, to: str, sender: str) -> str:
+    data = state.get("farmer_work_data")
+    try:
+        name = data["customers"][0]["name"].strip()
+    except (KeyError, IndexError, TypeError, AttributeError):
+        name = ""
+    if not name:
+        raise ValueError("Confirmed invoice response is missing its farmer name.")
 
-    if agent_response.get("confirmation_status") == "rejected":
-        return "Okay, I won't save this work record."
+    settings = request.app.state.settings
+    if not settings.supabase_url or not settings.supabase_secret_key:
+        raise RuntimeError("SUPABASE_URL and SUPABASE_SECRET_KEY are required.")
 
-    if agent_response.get("invoice_confirmed") is False:
-        return "Okay, I cancelled the invoice request."
-
-    interrupt_value = get_interrupt(agent_response)
-
-    if isinstance(interrupt_value, Mapping):
-        interrupt_type = interrupt_value.get("type")
-        message = interrupt_value.get("message")
-
-        if interrupt_type == "missing-fields":
-            labels = {
-                "farmer_name": "farmer name",
-                "work_type": "work type",
-                "area": "area in acres",
-                "village": "village",
-            }
-            fields = interrupt_value.get("missing_fields")
-            if isinstance(fields, list):
-                missing = [
-                    labels[field]
-                    for field in fields
-                    if isinstance(field, str) and field in labels
-                ]
-                if missing:
-                    return (
-                        "I still need: "
-                        f"{', '.join(missing)}. Please send those details."
-                    )
-
-        if interrupt_type == "confirmation-required":
-            data = interrupt_value.get("data")
-            if isinstance(data, Mapping):
-                details = ", ".join(
-                    f"{label}: {data[key]}"
-                    for key, label in (
-                        ("farmer_name", "Farmer"),
-                        ("work_type", "Work"),
-                        ("area_acre", "Area (acres)"),
-                        ("village", "Village"),
-                    )
-                    if data.get(key) not in (None, "")
-                )
-                if details:
-                    message = f"{message or 'Please confirm this work record.'} {details}."
-            return (
-                f"{message or 'Please confirm this work record.'} "
-                "Reply APPROVE, EDIT, or REJECT."
-            )
-
-        if interrupt_type == "invoice_confirmation":
-            return (
-                f"{message or 'Should I create this invoice?'} "
-                "Reply APPROVE or REJECT."
-            )
-
-        if isinstance(message, str) and message:
-            return message
-
-    keys = sorted(str(key) for key in agent_response)
-    value_types = {
-        str(key): type(value).__name__
-        for key, value in agent_response.items()
-    }
-    logger.error(
-        "Unsupported agent response for WhatsApp: keys=%s, value_types=%s",
-        keys,
-        value_types,
+    url = await asyncio.to_thread(
+        generate_and_upload_invoice,
+        data,
+        settings.supabase_url,
+        settings.supabase_secret_key.get_secret_value(),
     )
-    raise ValueError(
-        "Agent returned no WhatsApp response or supported interrupt "
-        f"(state keys: {', '.join(keys)})."
+    await send(to, sender, media_url=[url])
+    return (
+        f"पप्पा, {name} यांचं बिल तयार आहे! 😊\n"
+        "📄 बिलाची PDF पाठवली आहे.\n\n"
+        "आणखी कोणाचं बिल बनवायचं का?"
     )
+
+
+async def handle_message(request: Request, body: str, user: str, bot: str):
+    state = await process_message(message=body, request=request, thread_id=user)
+    interrupt = get_interrupt(state)
+
+    if interrupt:
+        kind = interrupt.get("type")
+
+        if kind == "confirmation-required":
+            data = interrupt["data"]
+            await send_template(
+                user,
+                bot,
+                "TWILIO_WORK_CONFIRMATION_SID",
+                data["farmer_name"],
+                WORK_TYPE_LABELS.get(data["work_type"], data["work_type"]),
+                data["area_acre"],
+                data["village"],
+            )
+            return
+
+        if kind == "invoice_confirmation":
+            customer = interrupt["customer"]
+            await send_template(
+                user,
+                bot,
+                "TWILIO_INVOICE_CONFIRMATION_SID",
+                customer["name"],
+                customer["village"],
+                interrupt["total_records"],
+            )
+            return
+
+        text = interrupt.get("message")
+        if kind == "missing-fields":
+            fields = interrupt.get("missing_fields") or []
+            missing = [FIELD_LABELS[f] for f in fields if f in FIELD_LABELS]
+            if missing:
+                text = f"I still need: {', '.join(missing)}. Please send those details."
+
+    elif state.get("invoice_confirmed") is True:
+        text = await send_invoice(request, state, user, bot)
+
+    else:
+        text = state_text(state)
+
+    if not isinstance(text, str) or not text:
+        raise ValueError(f"No WhatsApp reply for state keys: {sorted(map(str, state))}")
+    await send(user, bot, body=text)
+
+
+async def process_in_background(
+    request: Request, body: str, user: str, bot: str, sid: str
+):
+    start = time.perf_counter()
+    try:
+        await handle_message(request, body, user, bot)
+        logger.info("Done: SID=%s, %.2fs", sid, time.perf_counter() - start)
+    except Exception:
+        logger.exception("Webhook failed: SID=%s", sid)
+        await send(user, bot, body="पप्पा, काहीतरी अडचण आली आहे. 🙏")
 
 
 @router.post("/reply_whatsapp")
-async def reply_whatsapp(request: Request):
-
-    start = time.perf_counter()
+async def reply_whatsapp(request: Request, tasks: BackgroundTasks):
     form = await request.form()
+    user, bot, sid = form.get("From"), form.get("To"), form.get("MessageSid")
+    if not user or not bot:
+        raise ValueError("WhatsApp webhook is missing the From or To number.")
 
-    message_sid = form.get("MessageSid")
+    logger.info("Incoming WhatsApp: %s", sid)
     body = form.get("ButtonPayload") or form.get("Body", "")
+    tasks.add_task(process_in_background, request, body, user, bot, sid)
 
-    logger.info("Incoming WhatsApp: %s", message_sid)
-
-    try:
-        agent_response = await process_message(
-            message=body,
-            request=request,
-            thread_id=form.get("From"),
-        )
-
-        interrupt = get_interrupt(agent_response)
-
-        if interrupt:
-            interrupt_type = interrupt.get("type")
-
-            if interrupt_type in {
-                "confirmation-required",
-                "invoice_confirmation",
-            }:
-                recipient = form.get("From")
-                sender = form.get("To")
-                if not isinstance(recipient, str) or not recipient:
-                    raise ValueError("WhatsApp webhook is missing the From number.")
-                if not isinstance(sender, str) or not sender:
-                    raise ValueError("WhatsApp webhook is missing the To number.")
-
-            if interrupt_type == "confirmation-required":
-                data = interrupt["data"]
-
-                await send_interactive_message(
-                    to=recipient,
-                    sender=sender,
-                    content_sid=os.environ[
-                        "TWILIO_WORK_CONFIRMATION_SID"
-                    ],
-                    variables={
-                        "1": str(data["farmer_name"]),
-                        "2": WORK_TYPE_LABELS.get(
-                            data["work_type"],
-                            data["work_type"]
-                        ),
-                        "3": str(data["area_acre"]),
-                        "4": str(data["village"]),
-                    }
-                )
-
-                return Response(
-                    content=str(MessagingResponse()),
-                    media_type="application/xml"
-                )
-
-            elif interrupt_type == "invoice_confirmation":
-
-                customer = interrupt["customer"]
-
-                await send_interactive_message(
-                    to=recipient,
-                    sender=sender,
-                    content_sid=os.environ[
-                        "TWILIO_INVOICE_CONFIRMATION_SID"
-                    ],
-                    variables={
-                        "1": str(customer["name"]),
-                        "2": str(customer["village"]),
-                        "3": str(interrupt["total_records"]),
-                    }
-                )
-
-                return Response(
-                    content=str(MessagingResponse()),
-                    media_type="application/xml"
-                )
-        if agent_response.get("invoice_confirmed") is True:
-            invoice_data = agent_response.get("farmer_work_data")
-            customers = (
-                invoice_data.get("customers")
-                if isinstance(invoice_data, Mapping)
-                else None
-            )
-            farmer = (
-                customers[0]
-                if isinstance(customers, list) and customers
-                else None
-            )
-            farmer_name = (
-                farmer.get("name")
-                if isinstance(farmer, Mapping)
-                else None
-            )
-            if not isinstance(farmer_name, str) or not farmer_name.strip():
-                raise ValueError(
-                    "Confirmed invoice response is missing its farmer name."
-                )
-            farmer_name = farmer_name.strip()
-
-            sender = form.get("From")
-            if not isinstance(sender, str) or not sender:
-                raise ValueError("WhatsApp webhook is missing the From number.")
-
-            settings = request.app.state.settings
-            if not settings.supabase_url or not settings.supabase_secret_key:
-                raise RuntimeError(
-                    "SUPABASE_URL and SUPABASE_SECRET_KEY are required "
-                    "to send invoice PDFs."
-                )
-
-            if not isinstance(invoice_data, Mapping):
-                raise ValueError(
-                    "Confirmed invoice response is missing its customer data."
-                )
-            signed_url = await asyncio.to_thread(
-                generate_and_upload_invoice,
-                invoice_data,
-                settings.supabase_url,
-                settings.supabase_secret_key.get_secret_value(),
-            )
-            await asyncio.to_thread(
-                client.messages.create,
-                from_=os.getenv("TWILIO_WHATSAPP_NUMBER"),
-                to=sender,
-                media_url=[signed_url],
-            )
-            response_text = (
-                f"पप्पा, {farmer_name} यांचं बिल तयार आहे! 😊\n"
-                "📄 बिलाची PDF पाठवली आहे.\n\n"
-                "आणखी कोणाचं बिल बनवायचं का?"
-            )
-        else:
-            response_text = _response_text(agent_response)
-
-        resp = MessagingResponse()
-        resp.message(response_text)
-
-        logger.info(
-            "Webhook completed: SID=%s, Duration=%.2fs",
-            message_sid,
-            time.perf_counter() - start
-        )
-
-        return Response(
-            content=str(resp),
-            media_type="application/xml"
-        )
-
-    except Exception:
-        logger.exception("Webhook failed: SID=%s", message_sid)
-        raise
+    # Empty TwiML right away; the real reply goes out through the REST API.
+    return Response(str(MessagingResponse()), media_type="application/xml")
