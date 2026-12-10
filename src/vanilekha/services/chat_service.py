@@ -1,4 +1,5 @@
 from vanilekha.agent.graph import agent
+from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 from fastapi import Request
 from vanilekha.core.config import config
@@ -56,14 +57,20 @@ async def process_message(
         if interrupt_data["type"] == "missing-fields":
 
             return await chatbot.ainvoke(
-                Command(resume={"query": message}),
+                Command(
+                    update={"messages": [HumanMessage(content=message)]},
+                    resume={"query": message},
+                ),
                 config=thread_config
             )
 
         elif interrupt_data["type"] == "edit-required":
 
             return await chatbot.ainvoke(
-                Command(resume={"query": message}),
+                Command(
+                    update={"messages": [HumanMessage(content=message)]},
+                    resume={"query": message},
+                ),
                 config=thread_config
             )
 
@@ -74,7 +81,10 @@ async def process_message(
                     "response": "Please reply APPROVE, EDIT, or REJECT."
                 }
             return await chatbot.ainvoke(
-                Command(resume={"action": action}),
+                Command(
+                    update={"messages": [HumanMessage(content=message)]},
+                    resume={"action": action},
+                ),
                 config=thread_config
             )
 
@@ -83,13 +93,17 @@ async def process_message(
             if action is None:
                 return {"response": "Please reply APPROVE or REJECT."}
             return await chatbot.ainvoke(
-                Command(resume={'action': action}),
+                Command(
+                    update={"messages": [HumanMessage(content=message)]},
+                    resume={'action': action},
+                ),
                 config=thread_config
             )
 
     return await chatbot.ainvoke(
         {
             "query": message,
+            "messages": [HumanMessage(content=message)],
             "response": None,
             "work_data": None,
             "missing_fields": [],
