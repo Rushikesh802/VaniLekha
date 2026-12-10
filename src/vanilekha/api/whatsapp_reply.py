@@ -25,10 +25,10 @@ client = Client(
 )
 
 FIELD_LABELS = {
-    "farmer_name": "farmer name",
-    "work_type": "work type",
-    "area": "area in acres",
-    "village": "village",
+    "farmer_name": "शेतकऱ्याचे नाव",
+    "work_type": "कामाचा प्रकार",
+    "area": "एकरातील क्षेत्र",
+    "village": "गाव",
 }
 
 
@@ -76,13 +76,13 @@ def text_of(value: object) -> str:
 def state_text(state: Mapping) -> str | None:
     text = text_of(state.get("response"))
     if text == "data saved":
-        return "Work record saved successfully."
+        return "शेतमजुरीची नोंद यशस्वीरीत्या जतन झाली."
     if text:
         return text
     if state.get("confirmation_status") == "rejected":
-        return "Okay, I won't save this work record."
+        return "ठीक आहे, मी ही शेतमजुरीची नोंद जतन करणार नाही."
     if state.get("invoice_confirmed") is False:
-        return "Okay, I cancelled the invoice request."
+        return "ठीक आहे, मी बिलाची विनंती रद्द केली."
     return None
 
 
@@ -150,7 +150,7 @@ async def handle_message(request: Request, body: str, user: str, bot: str):
             fields = interrupt.get("missing_fields") or []
             missing = [FIELD_LABELS[f] for f in fields if f in FIELD_LABELS]
             if missing:
-                text = f"I still need: {', '.join(missing)}. Please send those details."
+                text = f"अजून पुढील माहिती आवश्यक आहे: {', '.join(missing)}. कृपया ती पाठवा."
 
     elif state.get("invoice_confirmed") is True:
         text = await send_invoice(request, state, user, bot)

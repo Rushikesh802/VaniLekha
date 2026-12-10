@@ -25,7 +25,7 @@ def data_search(farmer_info: FindCustomer) -> dict[str, object]:
     if not name or not village:
         return {
             "customer_status": "not_found",
-            "message": "Please provide customer name and village.",
+            "message": "कृपया शेतकऱ्याचे नाव आणि गाव द्या.",
             "customers": [],
         }
 
@@ -44,14 +44,14 @@ def data_search(farmer_info: FindCustomer) -> dict[str, object]:
         if not customers:
             return {
                 "customer_status": "not_found",
-                "message": f"No customer found for {name} in {village}.",
+                "message": f"{village} गावातील {name} या नावाचा शेतकरी सापडला नाही.",
                 "customers": [],
             }
 
         if len(customers) > 1:
             return {
                 "customer_status": "ambiguous",
-                "message": "Multiple customers found.",
+                "message": "अनेक जुळणारे शेतकरी सापडले.",
                 "customers": [
                     {
                         "id": c.id,
@@ -113,7 +113,7 @@ def confirm_invoice(state: ChatState) -> Command:
                 "response": str(
                     invoice_data.get(
                         "message",
-                        "I couldn't find a unique customer for that invoice.",
+                        "त्या बिलासाठी एकच ग्राहक सापडला नाही.",
                     )
                 )
             },
@@ -125,8 +125,8 @@ def confirm_invoice(state: ChatState) -> Command:
         return Command(
             update={
                 "response": (
-                    f"No work records found for {farmer['name']} "
-                    f"in {farmer['village']}."
+                    f"{farmer['village']} गावातील {farmer['name']} "
+                    "यांची कोणतीही मजुरी नोंद सापडली नाही."
                 )
             },
             goto=END,

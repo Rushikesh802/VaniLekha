@@ -11,14 +11,18 @@ def _confirmation_action(message: str, *, allow_edit: bool) -> str | None:
         "approve": {
             "approve", "approved", "confirm", "confirmed", "yes", "yes please",
             "yeah", "yep", "sure", "ok", "okay", "हो", "होय", "ठीक आहे",
+            "मंजूर", "मंजूर करा", "पुष्टी", "पुष्टी करा", "चालेल",
         },
         "reject": {
             "reject", "rejected", "cancel", "cancelled", "no", "no thanks",
-            "nope", "नाही",
+            "nope", "नाही", "नाकार", "नाही करायचे", "रद्द", "रद्द करा",
         },
     }
     if allow_edit:
-        actions["edit"] = {"edit", "change", "update", "correct"}
+        actions["edit"] = {
+            "edit", "change", "update", "correct",
+            "बदल", "बदला", "दुरुस्त करा", "सुधारणा",
+        }
 
     for action, accepted_replies in actions.items():
         if normalized in accepted_replies:
@@ -78,7 +82,7 @@ async def process_message(
             action = _confirmation_action(message, allow_edit=True)
             if action is None:
                 return {
-                    "response": "Please reply APPROVE, EDIT, or REJECT."
+                    "response": "कृपया मंजूर, बदल किंवा नाकार यापैकी एकाने उत्तर द्या."
                 }
             return await chatbot.ainvoke(
                 Command(
@@ -91,7 +95,7 @@ async def process_message(
         elif interrupt_data['type'] == 'invoice_confirmation':
             action = _confirmation_action(message, allow_edit=False)
             if action is None:
-                return {"response": "Please reply APPROVE or REJECT."}
+                return {"response": "कृपया मंजूर किंवा नाकार यापैकी एकाने उत्तर द्या."}
             return await chatbot.ainvoke(
                 Command(
                     update={"messages": [HumanMessage(content=message)]},

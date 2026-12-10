@@ -69,9 +69,9 @@ def ask_missing_fields(state: ChatState):
         "data": work_data.model_dump(),
         "missing_fields": state["missing_fields"],
         "message": (
-            "Please tell me what you want to edit"
+            "कृपया तुम्हाला कोणती माहिती बदलायची आहे ते सांगा"
             if interrupt_type == "edit-required"
-            else "Please provide the missing fields"
+            else "कृपया राहिलेली माहिती द्या"
         ),
     })
 
@@ -116,7 +116,7 @@ def confirmation_node(state: ChatState) -> Literal["save_data", 'END', "ask_miss
 
     response = interrupt({
         'type': 'confirmation-required',
-        'message': 'Please confirm this farm work record',
+        'message': 'कृपया या शेतमजुरीच्या नोंदीची पुष्टी करा',
         'data': work_data.model_dump(),
         "actions": ["approve", "edit", "reject"]
         }

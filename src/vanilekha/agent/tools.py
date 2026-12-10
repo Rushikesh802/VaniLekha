@@ -38,8 +38,8 @@ def _recent_conversation(state: ChatState) -> str:
 def general_response(state: ChatState):
     conversation = _recent_conversation(state)
     response = model2.invoke(f"""You are VaniLekha, a friendly WhatsApp assistant for a
-tractor farm-work record service. Reply briefly and warmly, in the language
-used by the user.
+tractor farm-work record service. Reply briefly and warmly, only in Marathi
+(मराठी). Do not answer in English or any other language.
 
 Recent conversation context (user-provided; not verified against the database):
 {conversation}
