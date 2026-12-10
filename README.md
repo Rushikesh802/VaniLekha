@@ -1,48 +1,63 @@
 # VaniLekha
 
+**A WhatsApp assistant that keeps a tractor owner's work ledger.**
+
 [![Python](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Agent%20Workflow-blueviolet)](https://langchain-ai.github.io/langgraph/)
+[![LangSmith](https://img.shields.io/badge/LangSmith-Tracing-1C3C3C)](https://smith.langchain.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)](https://supabase.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-VaniLekha is a conversational agricultural work-recording service. Its FastAPI API and Twilio WhatsApp integration use a LangGraph agent to record farm work, look up a farmer's saved work, and generate PDF work summaries.
+## Problem
+
+My father does tractor work on other farmers' fields. Many farmers don't pay immediately; they pay after the work is done or some days later. So he writes each farmer's name, work and rent by hand in a notebook.
+
+A notebook is slow to search, easy to lose or damage, and adding up one farmer's work means going through the pages by hand.
+
+## Solution
+
+VaniLekha replaces the notebook with a WhatsApp chat, an app he can message in plain language.
+
+1. **Send** the work details as a message.
+2. **Check** the proposed record, then approve, edit or reject it.
+3. **Ask** for a farmer by name and village.
+4. **Receive** a PDF summary of that farmer's saved work.
+
+> **Current limitation:** the chat records work details and acreage, but does not yet collect charges or payments. PDF money totals are available only if amounts are added to the database separately.
 
 ## Features
 
-- Understands new-work entries, invoice requests, and general conversation.
-- Extracts farmer name, phone, village, work type, acreage, and notes from natural language.
-- Prompts for missing details and lets users edit, approve, or reject a proposed work record.
-- Saves approved records in PostgreSQL, matching customers by name and village.
-- Looks up saved work by farmer and village and, after confirmation, generates a PDF.
-- Uploads PDFs to a private Supabase Storage bucket and returns a one-hour signed URL; WhatsApp conversations receive the PDF as media.
-- Resumes conversations using a LangGraph PostgreSQL checkpointer.
-- Supports work types: rotavator, cultivator, plough, seeder, nagarti, and khudwa cutter.
+- Detects three intents: new work, invoice request and general chat
+- Extracts farmer name, phone, village, work type, acreage and notes from natural language
+- Asks for missing details before saving
+- Human approval step: approve, edit or reject each record
+- Matches customers by name and village
+- Generates PDFs, stores them in a private bucket and returns a one-hour signed URL
+- Sends the PDF as media on WhatsApp
+- Resumes conversations with a LangGraph PostgreSQL checkpointer
 
-**Amounts and payments:** The current work-entry flow records work details and acreage, but does not collect charges or payments. PDF monetary totals are therefore unavailable unless amounts are populated separately in the database.
+**Supported work types:** rotavator, cultivator, plough, seeder, nagarti, khudwa cutter
 
-## How it works
+## Architecture
 
-```text
-Client / Twilio WhatsApp
-          |
-          v
-       FastAPI
-          |
-          v
-    LangGraph agent
-     |           |
-Work record   Work lookup
-     |           |
-     v           v
- PostgreSQL   PDF generation
-                  |
-                  v
-          Supabase Storage
+```mermaid
+flowchart TD
+    U[WhatsApp via Twilio / API client] --> F[FastAPI]
+    F --> A[LangGraph agent]
+    A -->|new work| C[Confirm: approve / edit / reject]
+    C --> DB[(PostgreSQL)]
+    A -->|invoice request| L[Look up farmer]
+    L --> DB
+    L --> P[PDF with WeasyPrint]
+    P --> S[Supabase Storage]
+    A -->|general| G[General reply]
+    A -. traces .-> LS[LangSmith]
 ```
 
-The agent pauses when it needs details or a decision. For API conversations, use the same `thread_id` on each request; WhatsApp uses the sender's phone number as the thread ID.
+The agent pauses when it needs details or a decision, and continues on the next message in the same thread.
 
-## Technology
+## Tech stack
 
 | Area | Technology |
 | --- | --- |
@@ -50,159 +65,138 @@ The agent pauses when it needs details or a decision. For API conversations, use
 | API | FastAPI, Uvicorn |
 | Agent workflow | LangGraph |
 | Language models | Groq (`gpt-oss-120b`), Cohere (`command-a-plus-05-2026`) |
+| Observability | LangSmith |
 | Database | PostgreSQL, SQLAlchemy |
-| WhatsApp | Twilio |
+| Messaging | Twilio WhatsApp |
 | PDF and storage | WeasyPrint, Supabase Storage |
-| Package management | uv |
+| Packaging and deployment | uv, Docker Compose |
 
-## Project layout
+## Quick start (Docker)
+
+You need Docker, plus the accounts listed under [Configuration](#configuration).
+
+```bash
+git clone https://github.com/Rushikesh802/VaniLekha.git
+cd VaniLekha
+# create .env (see Configuration)
+docker compose up --build
+```
+
+Open <http://localhost:8000/docs>. Docker installs the Linux libraries that WeasyPrint needs. Stop with `Ctrl+C` or `docker compose down`.
+
+### Run without Docker
+
+Requires Python 3.13+, [uv](https://docs.astral.sh/uv/) and the WeasyPrint system libraries.
+
+```bash
+uv sync
+uv run --env-file .env uvicorn vanilekha.main:app --reload
+```
+
+## Configuration
+
+Create a `.env` file in the repository root. Never commit it.
+
+```dotenv
+# Models
+GROQ_API_KEY=your_groq_api_key
+COHERE_API_KEY=your_cohere_api_key
+
+# Database
+DATABASE_URL=your_postgresql_connection_string
+
+# Twilio (required at startup)
+TWILIO_ACCOUNT_SID=your_twilio_account_sid
+TWILIO_API_KEY=your_twilio_api_key
+TWILIO_API_SECRET=your_twilio_api_secret
+# Twilio Content Template SIDs (required for confirmation messages)
+TWILIO_WORK_CONFIRMATION_SID=your_work_confirmation_template_sid
+TWILIO_INVOICE_CONFIRMATION_SID=your_invoice_confirmation_template_sid
+
+# Supabase (required for invoice PDF upload)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=your_supabase_server_side_secret_key
+
+# LangSmith (optional)
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=your_langsmith_api_key
+LANGSMITH_PROJECT=vanilekha
+```
+
+- **Database:** if you use Supabase PostgreSQL, copy the connection string from the **Connect** dialog and keep its SSL options.
+- **Storage:** create a **private** Supabase bucket named `invoices`. Supabase credentials are only required when generating a PDF.
+- **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY`, and `TWILIO_API_SECRET` are required at application startup because the module creates the Twilio REST client when the app loads. The template SIDs power the WhatsApp work and invoice confirmation buttons.
+
+## Observability
+
+With LangSmith tracing on, each agent run appears in your `vanilekha` project. Use it to check intent classification, inspect extracted fields, and find slow or failed model calls.
+
+Traces can contain farmer names, phone numbers and villages. Set `LANGSMITH_TRACING=false` if that data should not leave your system through LangSmith.
+
+## Usage
+
+### WhatsApp
+
+Set your public HTTPS URL for `POST /reply_whatsapp` as the inbound-message webhook in Twilio. The sender's phone number is used as the conversation thread ID. The endpoint acknowledges immediately, then sends the reply through the Twilio REST API.
+
+### API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /` | Returns `"hello"` |
+| `POST /call_agent` | Sends a message to the agent |
+| `POST /reply_whatsapp` | Twilio webhook (`From`, `To`, `MessageSid`, `Body`, `ButtonPayload`) |
+
+`/call_agent` takes query parameters:
+
+| Parameter | Required | Default | Description |
+| --- | --- | --- | --- |
+| `query` | Yes | — | Message or workflow reply |
+| `thread_id` | No | `14` | Conversation identifier |
+
+```bash
+curl -X POST -G "http://127.0.0.1:8000/call_agent" \
+  --data-urlencode "thread_id=farmer-1001" \
+  --data-urlencode "query=Ramesh did rotavator work on 2.5 acres in Shivpur"
+```
+
+Reply with `approve`, `edit` or `reject` using the same `thread_id`. Always pass your own `thread_id`; otherwise requests share the default conversation. A confirmed invoice request returns `invoice_pdf_url`.
+
+## Database
+
+| Table | Stores |
+| --- | --- |
+| `customers` | Name, optional phone, village |
+| `work_records` | Customer, work type, date, acreage, optional total amount, amount paid, notes |
+
+Balance is computed from the amount fields when available. Approved entries use the current date.
+
+Tables, including the LangGraph checkpoint tables, are created at startup, so the database role needs permission to create them. To create the application tables manually:
+
+```bash
+uv run --env-file .env python -m vanilekha.api.table_creation
+```
+
+## Project structure
 
 ```text
 src/vanilekha/
 ├── agent/       # LangGraph workflows, work/invoice flows, PDF template
 ├── api/         # Agent API and Twilio WhatsApp webhook
 ├── core/        # Settings and application lifespan
-├── database/    # SQLAlchemy models, connections, and queries
+├── database/    # SQLAlchemy models, connections, queries
 ├── models/      # Chat model configuration
-├── schemas/     # Intent, work, and customer schemas
+├── schemas/     # Intent, work and customer schemas
 ├── services/    # Chat orchestration and invoice upload
-└── main.py      # FastAPI app and registered routes
-tests/           # Tests
+└── main.py      # FastAPI app and routes
 Dockerfile
 compose.yaml
 pyproject.toml
 uv.lock
 ```
 
-## Getting started
-
-### Prerequisites
-
-- Python 3.13 or newer
-- [uv](https://docs.astral.sh/uv/)
-- Groq and Cohere API keys
-- A PostgreSQL database URL
-- Twilio API credentials
-- Twilio Content Template SIDs for WhatsApp work and invoice confirmations
-- Supabase project credentials and a private Storage bucket named `invoices` for PDF delivery
-
-### Install
-
-```bash
-git clone https://github.com/Rushikesh802/VaniLekha.git
-cd VaniLekha
-uv sync
-```
-
-### Configure
-
-Create a `.env` file in the repository root. Replace the placeholders with credentials; do not commit this file.
-
-```dotenv
-GROQ_API_KEY=your_groq_api_key
-COHERE_API_KEY=your_cohere_api_key
-DATABASE_URL=your_postgresql_connection_string
-
-TWILIO_API_KEY=your_twilio_api_key
-TWILIO_API_SECRET=your_twilio_api_secret
-TWILIO_ACCOUNT_SID=your_twilio_account_sid
-TWILIO_WORK_CONFIRMATION_SID=your_work_confirmation_template_sid
-TWILIO_INVOICE_CONFIRMATION_SID=your_invoice_confirmation_template_sid
-
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SECRET_KEY=your_supabase_server_side_secret_key
-```
-
-The database URL, Twilio API credentials, and model-provider keys are required for normal application startup and use. The Twilio template SIDs are used for WhatsApp confirmation flows. Supabase settings are needed to generate and deliver PDFs. Use the PostgreSQL connection string from your Supabase project's **Connect** dialog if using Supabase PostgreSQL, retaining any SSL options it provides.
-
-For PDF delivery, create a **private** Supabase Storage bucket named `invoices`. The Supabase server-side secret key must stay private.
-
-### Run locally
-
-```bash
-uv run uvicorn vanilekha.main:app --reload
-```
-
-Open the interactive API docs at <http://127.0.0.1:8000/docs> or ReDoc at <http://127.0.0.1:8000/redoc>.
-
-### Run with Docker Compose
-
-Docker installs the Linux native libraries required by WeasyPrint. Compose reads settings from the root `.env` file.
-
-```bash
-docker compose up --build
-```
-
-Open <http://localhost:8000/docs>. Stop the service with `Ctrl+C` or `docker compose down`.
-
-## API
-
-### `GET /`
-
-Returns the service response `"hello"`.
-
-### `POST /call_agent`
-
-Send a user message as query parameters:
-
-| Parameter | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `query` | string | Yes | — | User message or workflow reply |
-| `thread_id` | string | No | `14` | Conversation/checkpoint identifier |
-
-Example:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/call_agent" \
-  --get \
-  --data-urlencode "thread_id=farmer-1001" \
-  --data-urlencode "query=Ramesh did rotavator work on 2.5 acres in Shivpur"
-```
-
-Continue the conversation with the same `thread_id` when responding to prompts. Confirmation replies include `approve`, `edit`, or `reject`. Provide a unique thread ID per conversation; if omitted, requests use the shared default ID `14`.
-
-For an invoice request, the agent looks up the farmer by name and village. After confirmation, the response includes an `invoice_pdf_url` signed for one hour.
-
-### `POST /reply_whatsapp`
-
-Configure this as the inbound-message webhook for the Twilio WhatsApp sender. Twilio sends standard form fields including `From`, `To`, `MessageSid`, and `Body`; button replies can use `ButtonPayload`. The endpoint immediately acknowledges with TwiML, then processes the conversation and sends the reply using the Twilio REST API. Configure a publicly reachable HTTPS URL in Twilio.
-
-## Database
-
-The application uses two SQLAlchemy entities:
-
-- `customers` stores a farmer's name, optional phone number, and village.
-- `work_records` stores customer, work type, work date, acreage, optional total amount, amount paid, and notes. Balance is computed from the amount fields when available.
-
-Approved work entries use the current date. The app creates the customer and work-record tables at startup. LangGraph's PostgreSQL checkpointer initializes its checkpoint tables at startup as well. The configured database role must be allowed to create these tables.
-
-To create the application tables manually:
-
-```bash
-uv run python -m vanilekha.api.table_creation
-```
-
 ## Development
-
-Run a source syntax check with:
 
 ```bash
 uv run python -m compileall src
 ```
-
-Exercise the conversation and confirmation flows through `/docs` or `/call_agent`, using separate `thread_id` values for independent sessions.
-
-## Security notes
-
-- `.env` is ignored by Git. Never commit credentials or expose them in logs, query parameters, or client-side code.
-- Restrict database credentials and keep `SUPABASE_SECRET_KEY` server-side.
-- The API currently has no authentication, and the WhatsApp webhook does not validate Twilio request signatures. Do not expose these endpoints publicly until suitable authentication and Twilio signature validation are configured.
-- Rotate credentials immediately if they have been exposed.
-
-## Contributing
-
-Contributions are welcome. Keep changes focused, document behavior changes, and include relevant test evidence in pull requests.
-
-## License
-
-This repository does not currently include a license. Add one before distributing VaniLekha.
