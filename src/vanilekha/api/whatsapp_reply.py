@@ -6,7 +6,14 @@ import asyncio
 import json
 import os
 from vanilekha.services.chat_service import process_message
+from vanilekha.services.invoice_delivery import (
+    upload_invoice_and_get_signed_url,
+)
 from vanilekha.agent.invoice_genrator import WORK_TYPE_LABELS
+import time
+import logging
+from collections.abc import Mapping
+
 load_dotenv()
 
 router = APIRouter()
@@ -17,9 +24,6 @@ api_secret = os.environ["TWILIO_API_SECRET"]
 account_sid = os.environ["TWILIO_ACCOUNT_SID"]
 client = Client(api_key, api_secret, account_sid)
 
-import time
-import logging
-from collections.abc import Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -255,7 +259,65 @@ async def reply_whatsapp(request: Request):
                     content=str(MessagingResponse()),
                     media_type="application/xml"
                 )
-        response_text = _response_text(agent_response)
+        if agent_response.get("invoice_confirmed") is True:
+            pdf_path = agent_response.get("invoice_pdf_path")
+            if not isinstance(pdf_path, str) or not pdf_path:
+                raise ValueError(
+                    "Confirmed invoice response is missing its generated PDF path."
+                )
+
+            invoice_data = agent_response.get("farmer_work_data")
+            customers = (
+                invoice_data.get("customers")
+                if isinstance(invoice_data, Mapping)
+                else None
+            )
+            farmer = (
+                customers[0]
+                if isinstance(customers, list) and customers
+                else None
+            )
+            farmer_name = (
+                farmer.get("name")
+                if isinstance(farmer, Mapping)
+                else None
+            )
+            if not isinstance(farmer_name, str) or not farmer_name.strip():
+                raise ValueError(
+                    "Confirmed invoice response is missing its farmer name."
+                )
+            farmer_name = farmer_name.strip()
+
+            sender = form.get("From")
+            if not isinstance(sender, str) or not sender:
+                raise ValueError("WhatsApp webhook is missing the From number.")
+
+            settings = request.app.state.settings
+            if not settings.supabase_url or not settings.supabase_secret_key:
+                raise RuntimeError(
+                    "SUPABASE_URL and SUPABASE_SECRET_KEY are required "
+                    "to send invoice PDFs."
+                )
+
+            signed_url = await asyncio.to_thread(
+                upload_invoice_and_get_signed_url,
+                pdf_path,
+                settings.supabase_url,
+                settings.supabase_secret_key.get_secret_value(),
+            )
+            await asyncio.to_thread(
+                client.messages.create,
+                from_=os.getenv("TWILIO_WHATSAPP_NUMBER"),
+                to=sender,
+                media_url=[signed_url],
+            )
+            response_text = (
+                f"पप्पा, {farmer_name} यांचं बिल तयार आहे! 😊\n"
+                "📄 बिलाची PDF पाठवली आहे.\n\n"
+                "आणखी कोणाचं बिल बनवायचं का?"
+            )
+        else:
+            response_text = _response_text(agent_response)
 
         resp = MessagingResponse()
         resp.message(response_text)

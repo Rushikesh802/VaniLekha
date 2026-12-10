@@ -8,7 +8,7 @@
 
 **VaniLekha** is an AI-assisted agricultural work-recording application. It provides a FastAPI service backed by LangGraph and LLM providers, designed to turn conversational input into structured farm-work records.
 
-> Status: The conversational agent, structured extraction, validation, confirmation flow, and persistence of confirmed work records are implemented. WhatsApp integration is still under development.
+> Status: The conversational agent, work-record persistence, and WhatsApp invoice delivery are implemented.
 
 ---
 
@@ -158,14 +158,21 @@ Copy `.env.example` to `.env` in the repository root and fill in the values:
 GROQ_API_KEY=replace_with_groq_api_key
 COHERE_API_KEY=replace_with_cohere_api_key
 DATABASE_URL=replace_with_supabase_postgres_connection_string
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=replace_with_supabase_secret_key
 TWILIO_API_KEY=replace_with_twilio_api_key
 TWILIO_API_SECRET=replace_with_twilio_api_secret
 TWILIO_ACCOUNT_SID=replace_with_twilio_account_sid
+TWILIO_WHATSAPP_NUMBER=whatsapp:+14155238886
 TWILIO_WORK_CONFIRMATION_SID=replace_with_work_confirmation_content_sid
 TWILIO_INVOICE_CONFIRMATION_SID=replace_with_invoice_confirmation_content_sid
 ```
 
 Get `DATABASE_URL` from your Supabase project's **Connect** dialog. Use the PostgreSQL connection string (not the Supabase API URL or publishable key), and keep any SSL options provided in the URI. The connection string is loaded when the application starts; the database must be reachable and allow the app to create the customer, work-record, and LangGraph checkpoint tables. Confirmed work records are saved to the Supabase PostgreSQL database configured by `DATABASE_URL`.
+
+In Supabase Storage, create a **private** bucket named `invoices`. Set `SUPABASE_URL` to the project's API URL and `SUPABASE_SECRET_KEY` to its server-side secret key. The app uploads approved invoices to this bucket and gives Twilio a signed URL that expires after one hour. Never expose the secret key to clients or commit it to source control. Set `TWILIO_WHATSAPP_NUMBER` to the business's WhatsApp-enabled Twilio number (for example, `whatsapp:+14155238886`). Approved invoices are sent to the WhatsApp number that requested the invoice.
+
+Twilio sends the invoice as a WhatsApp media message after approval. For WhatsApp's 24-hour customer-service window, the recipient should have messaged the business within the previous 24 hours; otherwise, configure and use an approved WhatsApp template for invoice delivery.
 
 ### 4. Start the API
 
@@ -185,9 +192,12 @@ Open the interactive documentation at:
 | `GROQ_API_KEY` | Yes | Authenticates the Groq chat model |
 | `COHERE_API_KEY` | Yes | Authenticates the Cohere structured-output models |
 | `DATABASE_URL` | Yes | Supabase PostgreSQL connection string used for LangGraph checkpoints |
+| `SUPABASE_URL` | When sending invoice PDFs | Supabase project API URL |
+| `SUPABASE_SECRET_KEY` | When sending invoice PDFs | Server-side key used to upload to the private Storage bucket |
 | `TWILIO_API_KEY` | Yes | Authenticates the Twilio REST client |
 | `TWILIO_API_SECRET` | Yes | Secret for the Twilio API key |
 | `TWILIO_ACCOUNT_SID` | Yes | Twilio account associated with the API key |
+| `TWILIO_WHATSAPP_NUMBER` | When sending invoice PDFs | WhatsApp-enabled Twilio number used as the sender |
 | `TWILIO_WORK_CONFIRMATION_SID` | Yes | Twilio Content Template SID for confirming farm-work records |
 | `TWILIO_INVOICE_CONFIRMATION_SID` | Yes | Twilio Content Template SID for confirming invoice creation |
 
@@ -326,6 +336,7 @@ Before opening a pull request:
 ## Security
 
 - Keep provider and database secrets in `.env`.
+- Keep `SUPABASE_SECRET_KEY` server-side; it has privileged access to the project.
 - Add `.env` to `.gitignore` if it is not already ignored.
 - Rotate credentials immediately if they have been committed or exposed.
 - Do not place API keys in FastAPI query parameters or browser-facing code.
@@ -342,7 +353,7 @@ Before opening a pull request:
 - [ ] Add automated unit and integration tests
 - [ ] Add API authentication
 - [ ] Add persistent LangGraph checkpoints
-- [ ] Integrate WhatsApp messaging
+- [x] Integrate WhatsApp invoice delivery
 - [ ] Add webhooks and retry handling
 - [ ] Add Docker and deployment configuration
 - [ ] Add observability, tracing, and structured logging

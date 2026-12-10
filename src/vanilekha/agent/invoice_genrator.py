@@ -292,4 +292,7 @@ def pdf_genration(state: ChatState) -> dict[str, str]:
     )
 
     HTML(string=invoice_html, base_url=str(_TEMPLATE_DIR)).write_pdf(output_path)
-    return {"response": f"Invoice PDF created: {output_path.resolve()}"}
+    return {
+        "response": "Invoice PDF created.",
+        "invoice_pdf_path": str(output_path.resolve()),
+    }
